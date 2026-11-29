@@ -14,7 +14,7 @@ class BajajBleService : Service() {
 
     companion object {
         private const val TAG = "BajajBleService"
-        const val CHANNEL_ID = "n160_ugp_service_v4"
+        const val CHANNEL_ID = "n160_ugp_service_v10"
         const val NOTIFICATION_ID = 2026
 
         const val ACTION_START = "com.example.n160.action.START"
@@ -93,6 +93,12 @@ class BajajBleService : Service() {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(NotificationManager::class.java)
+            try {
+                manager?.deleteNotificationChannel("n160_ugp_service_v4")
+                manager?.deleteNotificationChannel("bajaj_ble_channel")
+            } catch (_: Exception) {}
+
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 "N160 UGP Bluetooth & Navigation Link",
@@ -101,7 +107,6 @@ class BajajBleService : Service() {
                 description = "Keeps the motorcycle instrument cluster connected and streaming Turn-by-Turn signals in the background"
                 setShowBadge(false)
             }
-            val manager = getSystemService(NotificationManager::class.java)
             manager?.createNotificationChannel(channel)
         }
     }

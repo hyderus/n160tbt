@@ -712,12 +712,12 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
 
         @JavascriptInterface
         fun getAppVersionName(): String {
-            return if (::updateManager.isInitialized) updateManager.getCurrentVersionName() else "1.3.5"
+            return if (::updateManager.isInitialized) updateManager.getCurrentVersionName() else "1.3.6"
         }
 
         @JavascriptInterface
         fun getAppVersionCode(): Int {
-            return if (::updateManager.isInitialized) updateManager.getCurrentVersionCode() else 9
+            return if (::updateManager.isInitialized) updateManager.getCurrentVersionCode() else 10
         }
 
         @JavascriptInterface

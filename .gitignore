@@ -22,6 +22,8 @@ _
 # Temporary logs, xml dumps, text dumps
 *.log
 *.tmp
+*.dump
+.local/
 *_dump.xml
 *dump*.xml
 scratch/

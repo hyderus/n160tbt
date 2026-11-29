@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "1.3.5",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.5/n160.apk",
-  "releaseNotes": "N160 UGP v1.3.5: Fixed Google Maps TBT sync by eliminating singleton BleManager disconnection, adding debounce on notification removal to prevent premature NAV OFF, supporting bilingual/multilingual navigation cues, and ensuring automatic listener rebind."
+  "versionCode": 10,
+  "versionName": "1.3.6",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.6/n160.apk",
+  "releaseNotes": "N160 UGP v1.3.6: Fresh notification channel v10 with cherry blossom branding, explicit component icon attributes, verified iOS build pipeline, and latest stability improvements."
 }
