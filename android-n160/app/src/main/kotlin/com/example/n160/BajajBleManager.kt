@@ -24,6 +24,15 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     companion object {
         private const val TAG = "BajajBleManager"
 
+        @Volatile
+        private var instance: BajajBleManager? = null
+
+        fun getInstance(context: Context): BajajBleManager {
+            return instance ?: synchronized(this) {
+                instance ?: BajajBleManager(context.applicationContext).also { instance = it }
+            }
+        }
+
         // Official OTC Engineering / Bajaj Smart Cluster GATT UUIDs (decompiled from official Bajaj APK)
         val SERVICE_UUID: UUID = UUID.fromString("0010676e-6972-6565-6e69-676e4543544f")
         val CHAR_TBT: UUID = UUID.fromString("0110676e-6972-6565-6e69-676e4543544f")          // TBT_INFO_CHAR

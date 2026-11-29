@@ -43,7 +43,7 @@ class BajajBleService : Service() {
         instance = this
         Log.i(TAG, "BajajBleService onCreate: Initializing persistent background BLE manager")
 
-        bleManager = BajajBleManager(applicationContext)
+        bleManager = BajajBleManager.getInstance(applicationContext)
 
         // Acquire partial wakelock so CPU does not sleep during background navigation
         val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager

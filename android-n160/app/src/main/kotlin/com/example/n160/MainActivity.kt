@@ -26,6 +26,7 @@ import android.provider.Settings
 import android.text.TextUtils
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothAdapter
+import android.service.notification.NotificationListenerService
 import java.io.File
 
 import androidx.core.view.ViewCompat
@@ -134,8 +135,8 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Initialize fallback bleManager until service connects
-        bleManager = BajajBleService.instance?.bleManager ?: BajajBleManager(this)
+        // Initialize singleton bleManager
+        bleManager = BajajBleManager.getInstance(applicationContext)
         bleManager.addListener(this)
 
         // Initialize update manager
@@ -317,6 +318,20 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
             bleManager.startScan()
         }
 
+        // Rebind notification listener service if enabled
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
+                if (flat != null && (flat.contains(packageName) || flat.contains("GoogleMapsNotificationListener"))) {
+                    NotificationListenerService.requestRebind(
+                        ComponentName(this, GoogleMapsNotificationListener::class.java)
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.d(TAG, "Notification listener requestRebind: ${e.message}")
+        }
+
         // Check for pending APK install after returning from settings
         if (::updateManager.isInitialized) {
             updateManager.checkPendingInstallOnResume()
@@ -456,7 +471,7 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
                 @JavascriptInterface
         fun isNotificationListenerEnabled(): Boolean {
             val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
-            return flat != null && flat.contains(packageName)
+            return flat != null && (flat.contains(packageName) || flat.contains("GoogleMapsNotificationListener"))
         }
 
         @JavascriptInterface
@@ -477,6 +492,9 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
             try {
                 val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                 startActivity(intent)
+                runOnUiThread {
+                    Toast.makeText(this@MainActivity, "Enable Notification Access for N160 UGP. (If greyed out: App Info -> 3 dots -> Allow restricted settings)", Toast.LENGTH_LONG).show()
+                }
             } catch (e: Exception) {
                 runOnUiThread {
                     Toast.makeText(this@MainActivity, "Open Settings -> Notification Access to enable", Toast.LENGTH_LONG).show()
@@ -694,12 +712,12 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
 
         @JavascriptInterface
         fun getAppVersionName(): String {
-            return if (::updateManager.isInitialized) updateManager.getCurrentVersionName() else "1.3.4"
+            return if (::updateManager.isInitialized) updateManager.getCurrentVersionName() else "1.3.5"
         }
 
         @JavascriptInterface
         fun getAppVersionCode(): Int {
-            return if (::updateManager.isInitialized) updateManager.getCurrentVersionCode() else 8
+            return if (::updateManager.isInitialized) updateManager.getCurrentVersionCode() else 9
         }
 
         @JavascriptInterface
