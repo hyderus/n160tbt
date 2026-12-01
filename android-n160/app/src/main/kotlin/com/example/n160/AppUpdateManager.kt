@@ -84,7 +84,7 @@ class AppUpdateManager(private val context: Context) {
                 packageInfo.versionCode
             }
         } catch (e: Exception) {
-            10
+            11
         }
     }
 
@@ -96,7 +96,7 @@ class AppUpdateManager(private val context: Context) {
                 @Suppress("DEPRECATION")
                 context.packageManager.getPackageInfo(context.packageName, 0)
             }
-            packageInfo.versionName ?: "1.3.6"
+            packageInfo.versionName ?: "1.3.7"
         } catch (e: Exception) {
             "1.3.5"
         }

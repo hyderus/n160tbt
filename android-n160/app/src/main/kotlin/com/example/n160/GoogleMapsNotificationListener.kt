@@ -1,6 +1,7 @@
 package com.example.n160
 
 import android.app.Notification
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -59,6 +60,22 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
         fun setListener(listener: GmapsListener?) {
             activeListener = listener
         }
+
+        fun retransmitActiveNavIfConnected(context: Context) {
+            if (!isNavigating) return
+            val ble = BajajBleManager.getInstance(context.applicationContext)
+            if (ble.isConnected) {
+                Log.i(TAG, "Re-transmitting active Google Maps cue on BLE connect: $lastManeuverChar ${lastDistanceMeters}m onto $lastStreet")
+                ble.sendTurnByTurn(
+                    lastManeuverChar,
+                    lastDistanceMeters,
+                    lastStreet,
+                    lastRoundaboutExit,
+                    lastTotalDistanceMeters,
+                    lastEtaMinutes
+                )
+            }
+        }
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -66,7 +83,28 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
-        Log.i(TAG, "GoogleMapsNotificationListener connected successfully!")
+        Log.i(TAG, "GoogleMapsNotificationListener connected successfully! Scanning active notifications...")
+        scanActiveNotifications()
+    }
+
+    private fun scanActiveNotifications() {
+        try {
+            val active = activeNotifications ?: return
+            for (sbn in active) {
+                if (sbn.packageName == GOOGLE_MAPS_PACKAGE) {
+                    val notification = sbn.notification ?: continue
+                    val extras = notification.extras ?: continue
+                    val combined = extractAllNotificationText(extras, notification)
+                    if (combined.isNotEmpty() && isNavigationNotification(combined, notification)) {
+                        Log.i(TAG, "Found already-active Google Maps navigation on listener connect!")
+                        onNotificationPosted(sbn)
+                        break
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Error scanning active notifications: ${e.message}")
+        }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {

@@ -1,6 +1,6 @@
 {
-  "versionCode": 10,
-  "versionName": "1.3.6",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.6/n160.apk",
-  "releaseNotes": "N160 UGP v1.3.6: Fresh notification channel v10 with cherry blossom branding, explicit component icon attributes, verified iOS build pipeline, and latest stability improvements."
+  "versionCode": 11,
+  "versionName": "1.3.7",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.7/n160.apk",
+  "releaseNotes": "N160 UGP v1.3.7: Fixed Android Notification Access false-positive check (strict package matching), added automatic active Google Maps notification scan on listener connect, and auto-retransmit active TBT cues when BLE cluster connects."
 }

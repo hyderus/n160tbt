@@ -318,14 +318,18 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
             bleManager.startScan()
         }
 
-        // Rebind notification listener service if enabled
+        // Rebind notification listener service if enabled for this exact package
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
-                if (flat != null && (flat.contains(packageName) || flat.contains("GoogleMapsNotificationListener"))) {
-                    NotificationListenerService.requestRebind(
-                        ComponentName(this, GoogleMapsNotificationListener::class.java)
-                    )
+                val cn = ComponentName(this, GoogleMapsNotificationListener::class.java)
+                val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: ""
+                val isEnabled = flat.split(":").any {
+                    it.equals(cn.flattenToString(), ignoreCase = true) ||
+                    it.equals(cn.flattenToShortString(), ignoreCase = true) ||
+                    it.startsWith("$packageName/")
+                }
+                if (isEnabled) {
+                    NotificationListenerService.requestRebind(cn)
                 }
             }
         } catch (e: Exception) {
@@ -416,6 +420,9 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
             webView.evaluateJavascript(js, null)
             Toast.makeText(this, "Connected to $name", Toast.LENGTH_SHORT).show()
         }
+        webView.postDelayed({
+            GoogleMapsNotificationListener.retransmitActiveNavIfConnected(applicationContext)
+        }, 600)
     }
 
     override fun onDisconnected(address: String) {
@@ -468,10 +475,15 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
 
     inner class WebAppInterface {
 
-                @JavascriptInterface
+        @JavascriptInterface
         fun isNotificationListenerEnabled(): Boolean {
-            val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
-            return flat != null && (flat.contains(packageName) || flat.contains("GoogleMapsNotificationListener"))
+            val cn = ComponentName(this@MainActivity, GoogleMapsNotificationListener::class.java)
+            val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: ""
+            return flat.split(":").any {
+                it.equals(cn.flattenToString(), ignoreCase = true) ||
+                it.equals(cn.flattenToShortString(), ignoreCase = true) ||
+                it.startsWith("$packageName/")
+            }
         }
 
         @JavascriptInterface
@@ -712,12 +724,12 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
 
         @JavascriptInterface
         fun getAppVersionName(): String {
-            return if (::updateManager.isInitialized) updateManager.getCurrentVersionName() else "1.3.6"
+            return if (::updateManager.isInitialized) updateManager.getCurrentVersionName() else "1.3.7"
         }
 
         @JavascriptInterface
         fun getAppVersionCode(): Int {
-            return if (::updateManager.isInitialized) updateManager.getCurrentVersionCode() else 10
+            return if (::updateManager.isInitialized) updateManager.getCurrentVersionCode() else 11
         }
 
         @JavascriptInterface
