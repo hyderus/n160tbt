@@ -96,7 +96,7 @@ class AppUpdateManager(private val context: Context) {
                 @Suppress("DEPRECATION")
                 context.packageManager.getPackageInfo(context.packageName, 0)
             }
-            packageInfo.versionName ?: "1.3.10"
+            packageInfo.versionName ?: "1.3.11"
         } catch (e: Exception) {
             "1.3.5"
         }
@@ -237,7 +237,7 @@ class AppUpdateManager(private val context: Context) {
 
                 if (connection.responseCode != HttpURLConnection.HTTP_OK) {
                     mainHandler.post {
-                        onError("Download failed: HTTP ${connection.responseCode}")
+                        onError("HTTP ${connection.responseCode}")
                     }
                     return@thread
                 }
