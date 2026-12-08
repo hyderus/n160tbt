@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "1.3.11",
+  "versionCode": 16,
+  "versionName": "1.3.12",
   "apkUrl": "https://github.com/hyderus/n160tbt/raw/main/n160.apk",
-  "releaseNotes": "N160 UGP v1.3.11: Fixed OTA APK download URL (no 404), simplified update error format (Error:errorcode), and applied transparent Liquid Glass style to update and connection modals."
+  "releaseNotes": "N160 UGP v1.3.12: 60fps GPU-smooth draggable Liquid Glass bottom navigation and unified Liquid Glass styling across all action buttons."
 }
