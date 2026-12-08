@@ -1,6 +1,6 @@
 {
-  "versionCode": 17,
-  "versionName": "1.3.13",
+  "versionCode": 18,
+  "versionName": "1.3.14",
   "apkUrl": "https://github.com/hyderus/n160tbt/raw/main/n160.apk",
-  "releaseNotes": "N160 UGP v1.3.13: Unified all CT/Test button text colors with the Connect button in Liquid Glass style."
+  "releaseNotes": "N160 UGP v1.3.14: Matched all CT/Test button colors (background, border, and text) to the Connect button."
 }
