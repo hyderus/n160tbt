@@ -74,59 +74,82 @@
       font-family: 'Chakra Petch', sans-serif;
     }
 
-    /* Liquid Glass Bottom Navigation */
+    /* Liquid Glass Bottom Navigation (Refractive Frosted Capsule + Specular Lens) */
     .liquid-glass-nav {
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(22px) saturate(185%);
-      -webkit-backdrop-filter: blur(22px) saturate(185%);
-      border: 1px solid rgba(255, 255, 255, 0.75);
+      background: linear-gradient(180deg, rgba(255, 253, 248, 0.56) 0%, rgba(248, 245, 238, 0.36) 100%);
+      backdrop-filter: blur(26px) saturate(190%);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
       box-shadow:
-        0 10px 30px rgba(15, 23, 42, 0.10),
-        inset 0 1px 0 rgba(255, 255, 255, 0.90),
-        inset 0 -1px 0 rgba(15, 23, 42, 0.04);
+        0 14px 36px rgba(15, 23, 42, 0.12),
+        0 2px 8px rgba(212, 175, 55, 0.08),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+        inset 0 -1.5px 2px rgba(15, 23, 42, 0.05);
     }
 
     html.dark .liquid-glass-nav {
-      background: rgba(12, 16, 24, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: linear-gradient(180deg, rgba(24, 28, 38, 0.58) 0%, rgba(10, 13, 20, 0.44) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       box-shadow:
-        0 12px 34px rgba(0, 0, 0, 0.65),
-        inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+        0 16px 38px rgba(0, 0, 0, 0.68),
+        inset 0 1px 1px rgba(255, 255, 255, 0.20),
+        inset 0 -1.5px 2px rgba(0, 0, 0, 0.45);
     }
 
     .liquid-glass-pill {
       position: absolute;
-      top: 6px;
-      bottom: 6px;
+      top: 5px;
+      bottom: 5px;
       left: 0;
-      border-radius: 18px;
-      background: linear-gradient(135deg, rgba(8, 145, 178, 0.18), rgba(6, 182, 212, 0.10));
-      border: 1px solid rgba(8, 145, 178, 0.25);
+      border-radius: 9999px;
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.78) 0%,
+        rgba(255, 250, 235, 0.28) 48%,
+        rgba(255, 255, 255, 0.52) 100%
+      );
+      border: 1px solid rgba(255, 255, 255, 0.92);
       box-shadow:
-        inset 0 1px 1px rgba(255, 255, 255, 0.75),
-        0 4px 12px rgba(8, 145, 178, 0.12);
-      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+        inset 0 2px 3px rgba(255, 255, 255, 0.98),
+        inset 0 -2px 4px rgba(180, 150, 80, 0.12),
+        0 6px 18px rgba(15, 23, 42, 0.10),
+        0 0 14px rgba(234, 179, 8, 0.14);
+      transition:
+        transform 0.46s cubic-bezier(0.32, 1.38, 0.56, 1),
+        width 0.36s cubic-bezier(0.32, 1.38, 0.56, 1),
+        filter 0.25s ease;
       pointer-events: none;
       z-index: 0;
+      will-change: transform, width;
+    }
+
+    .liquid-glass-pill.is-gliding {
+      filter: brightness(1.06);
     }
 
     html.dark .liquid-glass-pill {
-      background: linear-gradient(135deg, rgba(34, 211, 238, 0.20), rgba(8, 145, 178, 0.10));
-      border: 1px solid rgba(34, 211, 238, 0.26);
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.24) 0%,
+        rgba(255, 255, 255, 0.06) 50%,
+        rgba(255, 255, 255, 0.15) 100%
+      );
+      border: 1px solid rgba(255, 255, 255, 0.28);
       box-shadow:
-        inset 0 1px 1px rgba(255, 255, 255, 0.18),
-        0 4px 14px rgba(34, 211, 238, 0.15);
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.34),
+        inset 0 -1.5px 3px rgba(0, 0, 0, 0.35),
+        0 6px 18px rgba(0, 0, 0, 0.45),
+        0 0 14px rgba(34, 211, 238, 0.16);
     }
 
     .liquid-glass-nav .tab-btn {
       position: relative;
       z-index: 1;
-      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.22s ease;
+      transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.22s ease;
     }
 
     .liquid-glass-nav .tab-btn.is-active {
-      transform: translateY(-1px) scale(1.04);
+      transform: translateY(-1px) scale(1.05);
     }
 
     /* Custom scrollbars */
@@ -1150,7 +1173,7 @@
   <!-- ========================================================================= -->
   <!-- MOBILE BOTTOM NAVIGATION BAR: Cluster Link > Maps > Document > Trips > CT -->
   <!-- ========================================================================= -->
-  <nav id="bottom-nav" class="liquid-glass-nav rounded-3xl px-2 py-2.5 flex justify-around items-center fixed bottom-3 left-3 right-3 z-40 text-[10px] font-medium transition-colors duration-200">
+  <nav id="bottom-nav" class="liquid-glass-nav rounded-full px-2 py-2 flex justify-around items-center fixed bottom-3 left-3 right-3 z-40 text-[10px] font-medium transition-colors duration-200">
     <div id="nav-liquid-pill" class="liquid-glass-pill"></div>
 
     <!-- Tab 1: Cluster Link -->
@@ -1222,26 +1245,41 @@
     }
 
     // --- Liquid Glass Bottom Nav Pill Positioner ---
-    function updateNavLiquidPill(activeBtn) {
+    let navGlideTimer = null;
+    function updateNavLiquidPill(activeBtn, animate = true) {
       const pill = document.getElementById('nav-liquid-pill');
       const nav = document.getElementById('bottom-nav');
       if (!pill || !nav || !activeBtn) return;
       const navRect = nav.getBoundingClientRect();
       const btnRect = activeBtn.getBoundingClientRect();
-      const inset = 4;
-      const width = Math.max(44, btnRect.width - inset * 2);
+      const inset = 3;
+      const width = Math.max(48, btnRect.width - inset * 2);
       const x = (btnRect.left - navRect.left) + inset;
-      pill.style.width = `${width}px`;
-      pill.style.transform = `translate3d(${x}px, 0, 0)`;
+
+      if (animate) {
+        pill.classList.add('is-gliding');
+        clearTimeout(navGlideTimer);
+        navGlideTimer = setTimeout(() => pill.classList.remove('is-gliding'), 320);
+        pill.style.width = `${width}px`;
+        pill.style.transform = `translate3d(${x}px, 0, 0) scaleX(1.06) scaleY(0.95)`;
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            pill.style.transform = `translate3d(${x}px, 0, 0) scaleX(1) scaleY(1)`;
+          }, 120);
+        });
+      } else {
+        pill.style.width = `${width}px`;
+        pill.style.transform = `translate3d(${x}px, 0, 0) scaleX(1) scaleY(1)`;
+      }
     }
 
     window.addEventListener('resize', () => {
       const activeBtn = document.querySelector('#bottom-nav .tab-btn.is-active');
-      if (activeBtn) updateNavLiquidPill(activeBtn);
+      if (activeBtn) updateNavLiquidPill(activeBtn, false);
     });
     document.addEventListener('DOMContentLoaded', () => {
       const activeBtn = document.querySelector('#bottom-nav .tab-btn.is-active') || document.getElementById('m-tab-telematics');
-      if (activeBtn) requestAnimationFrame(() => updateNavLiquidPill(activeBtn));
+      if (activeBtn) requestAnimationFrame(() => updateNavLiquidPill(activeBtn, false));
     });
 
     // --- Tab Switching Logic (Exact 5 Tab Order) ---
