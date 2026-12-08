@@ -166,6 +166,30 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
             return
         }
 
+        // 2. Fallback Call Notification detection (Dialer / InCallUI)
+        val isCallNotification = notification.category == Notification.CATEGORY_CALL || pkg in listOf(
+            "com.google.android.dialer",
+            "com.android.dialer",
+            "com.samsung.android.incallui",
+            "com.android.incallui",
+            "com.android.server.telecom"
+        )
+        if (isCallNotification && (title.isNotEmpty() || text.isNotEmpty())) {
+            val ble = BajajBleManager.getInstance(applicationContext)
+            if (ble.isConnected) {
+                val numberMatch = Regex("[+\\d][\\d\\s\\-()]{5,}").find("$title $text")?.value?.trim() ?: ""
+                val cleanTitle = title.trim()
+                val callerName = if (cleanTitle.isNotEmpty() && cleanTitle != numberMatch && !cleanTitle.equals("Incoming call", true)) cleanTitle else ""
+                val callerNumber = numberMatch.ifEmpty { if (callerName.isEmpty()) cleanTitle else "" }
+                if (callerName.isNotEmpty() || callerNumber.isNotEmpty()) {
+                    val lowerSub = "$text $subText".lowercase()
+                    val callState = if (lowerSub.contains("ongoing") || lowerSub.contains("active")) 3 else 1
+                    ble.onPhoneCallStateChanged(callState, callerName, callerNumber)
+                }
+            }
+            return
+        }
+
         if (pkg != GOOGLE_MAPS_PACKAGE) return
         if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 

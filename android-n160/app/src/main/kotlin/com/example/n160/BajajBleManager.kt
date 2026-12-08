@@ -166,7 +166,12 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     // Call state: 0 = NO_CALL, 1 = INCOMING_CALL, 2 = OUTGOING_CALL, 3 = ACTIVE_CALL, 4 = END_CALL
     private var activeCallState: Int = 0
     private var activeCallerName: String = ""
+    private var activeCallerNumber: String = ""
+    private var callDisplayStartedAtMs: Long = 0L
     private var callProgressSec: Int = 0
+
+    val isInPhoneCall: Boolean
+        get() = (activeCallState == 1 || activeCallState == 3)
 
     // Serial BLE GATT write queue (Android BluetoothGatt drops concurrent writes)
     private sealed class GattOp {
@@ -831,9 +836,22 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
             callProgressSec = 0
         }
 
-        // Caller Name at Byte 20 (len) and 21.. (bytes)
-        if (activeCallerName.isNotEmpty()) {
-            val sanitized = activeCallerName.replace(Regex("[\\p{So}\\p{Cn}\\-+^]"), "").trim()
+        // Caller Name / Number at Byte 20 (len) and 21.. (bytes)
+        // Alternates every 3 seconds between Caller Name and Caller Number when both are available;
+        // falls back to Number only if Caller Name is unavailable.
+        val displayCaller = if (
+            activeCallerName.isNotEmpty() &&
+            activeCallerNumber.isNotEmpty() &&
+            !activeCallerName.equals(activeCallerNumber, ignoreCase = true)
+        ) {
+            val phase = ((System.currentTimeMillis() - callDisplayStartedAtMs) / 3000L) % 2L
+            if (phase == 0L) activeCallerName else activeCallerNumber
+        } else {
+            activeCallerName.ifEmpty { activeCallerNumber }
+        }
+
+        if (displayCaller.isNotEmpty()) {
+            val sanitized = displayCaller.replace(Regex("[\\p{So}\\p{Cn}\\-+^]"), "").trim()
             val nameBytes = sanitized.toByteArray(Charsets.UTF_8)
             val copyLen = minOf(nameBytes.size, 30)
             packet[20] = copyLen.toByte()
@@ -853,13 +871,36 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     }
 
     /**
+     * Real-time Phone Call State handler:
+     * Shows Caller Name for 3s and Caller Number for 3s (alternating), or Number only if no Caller Name.
+     */
+    fun onPhoneCallStateChanged(callState: Int, callerName: String, callerNumber: String) {
+        if (callState == 0 || callState == 4) {
+            if (activeCallState != 0) endCall()
+            return
+        }
+        val wasIdle = (activeCallState == 0 || activeCallState == 4)
+        activeCallState = callState
+        if (callerName.isNotBlank()) activeCallerName = callerName.trim()
+        if (callerNumber.isNotBlank()) activeCallerNumber = callerNumber.trim()
+        if (wasIdle) {
+            callProgressSec = 0
+            callDisplayStartedAtMs = System.currentTimeMillis()
+        }
+        sendPhoneStatus()
+        Log.i(TAG, "Phone Call State=$callState -> Name='$activeCallerName', Number='$activeCallerNumber'")
+    }
+
+    /**
      * Simulate / Handle Incoming Phone Call on Bike Cluster LCD:
      * Displays caller ID on cluster and rings until answered or ended.
      */
     fun simulateIncomingCall(callerName: String) {
         activeCallState = 1 // INCOMING_CALL
         activeCallerName = callerName
+        activeCallerNumber = ""
         callProgressSec = 0
+        callDisplayStartedAtMs = System.currentTimeMillis()
         sendPhoneStatus()
         Log.i(TAG, "Simulating Incoming Call from '$callerName' on Cluster LCD")
     }
@@ -870,6 +911,8 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     fun simulateActiveCall(callerName: String) {
         activeCallState = 3 // ACTIVE_CALL
         activeCallerName = callerName
+        activeCallerNumber = ""
+        callDisplayStartedAtMs = System.currentTimeMillis()
         sendPhoneStatus()
         Log.i(TAG, "Simulating Active Call with '$callerName' on Cluster LCD")
     }
@@ -886,6 +929,8 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         mainHandler.postDelayed({
             activeCallState = 0 // NO_CALL
             activeCallerName = ""
+            activeCallerNumber = ""
+            callDisplayStartedAtMs = 0L
             callProgressSec = 0
             sendPhoneStatus()
         }, 1200)

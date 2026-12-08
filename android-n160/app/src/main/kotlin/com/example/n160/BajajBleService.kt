@@ -1,13 +1,19 @@
 package com.example.n160
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.*
 import android.content.*
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.*
+import android.provider.ContactsContract
+import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 
 @SuppressLint("MissingPermission")
 class BajajBleService : Service() {
@@ -31,6 +37,7 @@ class BajajBleService : Service() {
         private set
 
     private var batteryReceiver: BroadcastReceiver? = null
+    private var phoneStateReceiver: BroadcastReceiver? = null
     var currentBatteryPct: Int = 85
         private set
 
@@ -56,6 +63,7 @@ class BajajBleService : Service() {
         }
 
         registerBatteryMonitor()
+        registerPhoneStateMonitor()
         createNotificationChannel()
         startInForeground("N160 UGP", "Service active")
     }
@@ -89,6 +97,52 @@ class BajajBleService : Service() {
         }
         val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
         registerReceiver(batteryReceiver, filter)
+    }
+
+    private fun registerPhoneStateMonitor() {
+        phoneStateReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
+                val stateStr = intent.getStringExtra(TelephonyManager.EXTRA_STATE) ?: return
+                @Suppress("DEPRECATION")
+                val incomingNumber = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER) ?: ""
+                when (stateStr) {
+                    TelephonyManager.EXTRA_STATE_RINGING -> {
+                        val contactName = resolveContactName(incomingNumber)
+                        bleManager.onPhoneCallStateChanged(1, contactName, incomingNumber)
+                    }
+                    TelephonyManager.EXTRA_STATE_OFFHOOK -> {
+                        val contactName = resolveContactName(incomingNumber)
+                        bleManager.onPhoneCallStateChanged(3, contactName, incomingNumber)
+                    }
+                    TelephonyManager.EXTRA_STATE_IDLE -> {
+                        bleManager.endCall()
+                    }
+                }
+            }
+        }
+        val filter = IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(phoneStateReceiver, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            registerReceiver(phoneStateReceiver, filter)
+        }
+    }
+
+    private fun resolveContactName(phoneNumber: String): String {
+        if (phoneNumber.isBlank()) return ""
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            return ""
+        }
+        return try {
+            val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(phoneNumber))
+            contentResolver.query(uri, arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) ?: "" else ""
+            } ?: ""
+        } catch (e: Exception) {
+            Log.w(TAG, "Contact lookup failed: ${e.message}")
+            ""
+        }
     }
 
     private fun createNotificationChannel() {
@@ -188,6 +242,11 @@ class BajajBleService : Service() {
             batteryReceiver?.let { unregisterReceiver(it) }
         } catch (e: Exception) {
             Log.e(TAG, "Error unregistering battery receiver", e)
+        }
+        try {
+            phoneStateReceiver?.let { unregisterReceiver(it) }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error unregistering phone state receiver", e)
         }
         try {
             if (wakeLock?.isHeld == true) {

@@ -276,18 +276,16 @@
     @keyframes liquidViewEnter {
       0% {
         opacity: 0;
-        transform: translateY(10px) scale(0.985);
-        filter: blur(4px);
+        transform: translateY(8px);
       }
       100% {
         opacity: 1;
-        transform: translateY(0) scale(1);
-        filter: blur(0);
+        transform: translateY(0);
       }
     }
 
     .tab-view:not(.hidden) {
-      animation: liquidViewEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: liquidViewEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
     button {
@@ -432,7 +430,7 @@
       <!-- Check for Version Update Button -->
       <button onclick="triggerCheckUpdate(true)" id="app-update-btn" title="Check for Updates" class="relative px-2.5 py-1.5 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#0f131a] dark:hover:bg-[#161c28] text-slate-800 dark:text-slate-200 border border-[#dcd6c8] dark:border-[#22293a] text-xs font-bold font-mono transition flex items-center space-x-1.5 shadow-sm active:scale-95">
         <img src="data:image/png;base64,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" alt="Update" style="width: 18px; height: 18px; min-width: 18px; min-height: 18px; object-fit: contain; display: inline-block; vertical-align: middle;" />
-        <span id="app-version-badge" class="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300">v1.3.14</span>
+        <span id="app-version-badge" class="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300">v1.3.15</span>
         <!-- Glowing green/cyan badge dot when update is detected -->
         <span id="update-badge-dot" class="hidden absolute -top-1 -right-1 flex h-3 w-3">
           <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -583,251 +581,6 @@
           <i data-lucide="external-link" class="w-4 h-4"></i>
           <span>Open Google Maps App</span>
         </button>
-
-      </div>
-
-    </section>
-
-    <!-- ========================================================================= -->
-    <!-- VIEW 3: DOCUMENT VAULT (Position 3)                                       -->
-    <!-- ========================================================================= -->
-    <section id="view-documents" class="tab-view hidden space-y-4">
-      
-      <!-- Vault Header Card (Clean - No 'Offline Safe' badge) -->
-      <div class="p-4 rounded-2xl bg-white dark:bg-[#0b0e14] border border-[#e5e2da] dark:border-[#191e2b] space-y-1 shadow-sm dark:shadow-xl transition-colors duration-200">
-        <div class="flex items-center space-x-2">
-          <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
-          <span class="text-sm font-bold text-slate-900 dark:text-white tracking-wide">Motorcycle Document Vault</span>
-        </div>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400">
-          Securely store NID, Driving Licence, Tax Token, and Smart Card with automatic corner detection & high-res enhancement.
-        </p>
-      </div>
-
-      <!-- Document Slots Grid -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        
-        <!-- Slot 1: National ID (NID Card) - 2 Sided -->
-        <div class="p-3.5 rounded-2xl bg-white dark:bg-[#0b0e14] border border-[#e5e2da] dark:border-[#191e2b] space-y-2.5 shadow-sm dark:shadow-lg transition-colors duration-200">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-              <i data-lucide="user-check" class="w-4 h-4 text-cyan-600 dark:text-cyan-400"></i>
-              <span class="text-xs font-bold text-slate-900 dark:text-white">National ID (NID Card)</span>
-            </div>
-            <span id="badge-nid" class="text-[9px] px-1.5 py-0.5 rounded font-mono font-bold bg-[#f0ece1] dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-[#e0dad0] dark:border-slate-800">EMPTY</span>
-          </div>
-          <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-            <span>Smart NID (2 Sides)</span>
-            <div class="flex items-center space-x-1.5">
-              <span id="subbadge-nid-front" class="px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">F: Empty</span>
-              <span id="subbadge-nid-back" class="px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">B: Empty</span>
-            </div>
-          </div>
-
-          <div id="thumb-wrap-nid" class="w-full h-28 rounded-lg bg-[#f0ece1] dark:bg-[#0e121a] border border-[#e0dad0] dark:border-[#1a202c] flex items-center justify-center overflow-hidden cursor-pointer relative group" onclick="viewDocFullscreen('nid')">
-            <div id="placeholder-nid" class="text-center p-3 text-slate-400 dark:text-slate-500 space-y-1">
-              <i data-lucide="image" class="w-6 h-6 mx-auto opacity-50"></i>
-              <div class="text-[10px] font-mono">No Document Uploaded</div>
-            </div>
-            <img id="img-nid" src="" alt="NID Preview" class="hidden w-full h-full object-cover">
-            <div class="hidden group-hover:flex absolute inset-0 bg-black/40 items-center justify-center text-white text-[11px] font-bold font-mono space-x-1">
-              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-              <span>View Fullscreen</span>
-            </div>
-          </div>
-
-          <!-- Primary: Scan Both Sides (Front first, then Back) -->
-          <button onclick="startTwoSideScan('nid', 'National ID')" class="w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold text-[11px] flex items-center justify-center space-x-1.5 shadow transition active:scale-95">
-            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-            <span>Scan (Front & Back)</span>
-          </button>
-
-          <!-- Secondary Row: Upload File / PDF + Quick Single Side Rescans -->
-          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
-            <label class="py-1.5 px-1 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#11151e] dark:hover:bg-[#181f2c] border border-[#dcd6c8] dark:border-[#212735] text-cyan-700 dark:text-cyan-300 font-bold text-[10px] flex items-center justify-center space-x-1 cursor-pointer transition text-center">
-              <i data-lucide="upload" class="w-3 h-3 text-cyan-600 dark:text-cyan-400"></i>
-              <span>Upload/PDF</span>
-              <input type="file" id="input-upload-nid" accept="image/*,application/pdf" class="hidden" onchange="handleDocFileChosen('nid', 'National ID', 'upload', this)">
-            </label>
-            <button onclick="triggerSingleSideScan('nid', 'National ID', 'front')" class="py-1.5 px-1 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#11151e] dark:hover:bg-[#181f2c] border border-[#dcd6c8] dark:border-[#212735] text-slate-700 dark:text-slate-300 font-bold text-[10px] flex items-center justify-center space-x-1 transition">
-              <i data-lucide="camera" class="w-3 h-3 text-amber-500"></i>
-              <span>Front</span>
-            </button>
-            <button onclick="triggerSingleSideScan('nid', 'National ID', 'back')" class="py-1.5 px-1 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#11151e] dark:hover:bg-[#181f2c] border border-[#dcd6c8] dark:border-[#212735] text-slate-700 dark:text-slate-300 font-bold text-[10px] flex items-center justify-center space-x-1 transition">
-              <i data-lucide="camera" class="w-3 h-3 text-amber-500"></i>
-              <span>Back</span>
-            </button>
-          </div>
-          <!-- Hidden Inputs for Camera Fallback -->
-          <input type="file" id="input-camera-nid-front" accept="image/*" capture="environment" class="hidden" onchange="handleDocFileChosen('nid', 'National ID', 'front', this)">
-          <input type="file" id="input-camera-nid-back" accept="image/*" capture="environment" class="hidden" onchange="handleDocFileChosen('nid', 'National ID', 'back', this)">
-
-          <button id="btn-del-nid" onclick="deleteDoc('nid')" class="hidden w-full py-1 text-[10px] text-rose-600 dark:text-rose-400 font-mono text-center">
-            Remove NID
-          </button>
-        </div>
-
-        <!-- Slot 2: Driving Licence - 2 Sided -->
-        <div class="p-3.5 rounded-2xl bg-white dark:bg-[#0b0e14] border border-[#e5e2da] dark:border-[#191e2b] space-y-2.5 shadow-sm dark:shadow-lg transition-colors duration-200">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-              <i data-lucide="credit-card" class="w-4 h-4 text-cyan-600 dark:text-cyan-400"></i>
-              <span class="text-xs font-bold text-slate-900 dark:text-white">Driving Licence</span>
-            </div>
-            <span id="badge-licence" class="text-[9px] px-1.5 py-0.5 rounded font-mono font-bold bg-[#f0ece1] dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-[#e0dad0] dark:border-slate-800">EMPTY</span>
-          </div>
-          <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-            <span>BRTA Licence (2 Sides)</span>
-            <div class="flex items-center space-x-1.5">
-              <span id="subbadge-licence-front" class="px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">F: Empty</span>
-              <span id="subbadge-licence-back" class="px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">B: Empty</span>
-            </div>
-          </div>
-
-          <div id="thumb-wrap-licence" class="w-full h-28 rounded-lg bg-[#f0ece1] dark:bg-[#0e121a] border border-[#e0dad0] dark:border-[#1a202c] flex items-center justify-center overflow-hidden cursor-pointer relative group" onclick="viewDocFullscreen('licence')">
-            <div id="placeholder-licence" class="text-center p-3 text-slate-400 dark:text-slate-500 space-y-1">
-              <i data-lucide="image" class="w-6 h-6 mx-auto opacity-50"></i>
-              <div class="text-[10px] font-mono">No Document Uploaded</div>
-            </div>
-            <img id="img-licence" src="" alt="Licence Preview" class="hidden w-full h-full object-cover">
-            <div class="hidden group-hover:flex absolute inset-0 bg-black/40 items-center justify-center text-white text-[11px] font-bold font-mono space-x-1">
-              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-              <span>View Fullscreen</span>
-            </div>
-          </div>
-
-          <!-- Primary: Scan Both Sides (Front first, then Back) -->
-          <button onclick="startTwoSideScan('licence', 'Driving Licence')" class="w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold text-[11px] flex items-center justify-center space-x-1.5 shadow transition active:scale-95">
-            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-            <span>Scan (Front & Back)</span>
-          </button>
-
-          <!-- Secondary Row: Upload File / PDF + Quick Single Side Rescans -->
-          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
-            <label class="py-1.5 px-1 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#11151e] dark:hover:bg-[#181f2c] border border-[#dcd6c8] dark:border-[#212735] text-cyan-700 dark:text-cyan-300 font-bold text-[10px] flex items-center justify-center space-x-1 cursor-pointer transition text-center">
-              <i data-lucide="upload" class="w-3 h-3 text-cyan-600 dark:text-cyan-400"></i>
-              <span>Upload/PDF</span>
-              <input type="file" id="input-upload-licence" accept="image/*,application/pdf" class="hidden" onchange="handleDocFileChosen('licence', 'Driving Licence', 'upload', this)">
-            </label>
-            <button onclick="triggerSingleSideScan('licence', 'Driving Licence', 'front')" class="py-1.5 px-1 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#11151e] dark:hover:bg-[#181f2c] border border-[#dcd6c8] dark:border-[#212735] text-slate-700 dark:text-slate-300 font-bold text-[10px] flex items-center justify-center space-x-1 transition">
-              <i data-lucide="camera" class="w-3 h-3 text-amber-500"></i>
-              <span>Front</span>
-            </button>
-            <button onclick="triggerSingleSideScan('licence', 'Driving Licence', 'back')" class="py-1.5 px-1 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#11151e] dark:hover:bg-[#181f2c] border border-[#dcd6c8] dark:border-[#212735] text-slate-700 dark:text-slate-300 font-bold text-[10px] flex items-center justify-center space-x-1 transition">
-              <i data-lucide="camera" class="w-3 h-3 text-amber-500"></i>
-              <span>Back</span>
-            </button>
-          </div>
-          <!-- Hidden Inputs for Camera Fallback -->
-          <input type="file" id="input-camera-licence-front" accept="image/*" capture="environment" class="hidden" onchange="handleDocFileChosen('licence', 'Driving Licence', 'front', this)">
-          <input type="file" id="input-camera-licence-back" accept="image/*" capture="environment" class="hidden" onchange="handleDocFileChosen('licence', 'Driving Licence', 'back', this)">
-
-          <button id="btn-del-licence" onclick="deleteDoc('licence')" class="hidden w-full py-1 text-[10px] text-rose-600 dark:text-rose-400 font-mono text-center">
-            Remove Licence
-          </button>
-        </div>
-
-        <!-- Slot 3: Tax Token - 1 Sided -->
-        <div class="p-3.5 rounded-2xl bg-white dark:bg-[#0b0e14] border border-[#e5e2da] dark:border-[#191e2b] space-y-2.5 shadow-sm dark:shadow-lg transition-colors duration-200">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-              <i data-lucide="file-text" class="w-4 h-4 text-cyan-600 dark:text-cyan-400"></i>
-              <span class="text-xs font-bold text-slate-900 dark:text-white">Tax Token</span>
-            </div>
-            <span id="badge-taxtoken" class="text-[9px] px-1.5 py-0.5 rounded font-mono font-bold bg-[#f0ece1] dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-[#e0dad0] dark:border-slate-800">EMPTY</span>
-          </div>
-          <p class="text-[10px] text-slate-500 dark:text-slate-400">BRTA Motor Vehicle Tax Certificate (Single Side)</p>
-
-          <div id="thumb-wrap-taxtoken" class="w-full h-28 rounded-lg bg-[#f0ece1] dark:bg-[#0e121a] border border-[#e0dad0] dark:border-[#1a202c] flex items-center justify-center overflow-hidden cursor-pointer relative group" onclick="viewDocFullscreen('taxtoken')">
-            <div id="placeholder-taxtoken" class="text-center p-3 text-slate-400 dark:text-slate-500 space-y-1">
-              <i data-lucide="image" class="w-6 h-6 mx-auto opacity-50"></i>
-              <div class="text-[10px] font-mono">No Document Uploaded</div>
-            </div>
-            <img id="img-taxtoken" src="" alt="Tax Token Preview" class="hidden w-full h-full object-cover">
-            <div class="hidden group-hover:flex absolute inset-0 bg-black/40 items-center justify-center text-white text-[11px] font-bold font-mono space-x-1">
-              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-              <span>View Fullscreen</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2 pt-0.5">
-            <label class="py-2 px-2.5 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#11151e] dark:hover:bg-[#181f2c] border border-[#dcd6c8] dark:border-[#212735] text-cyan-700 dark:text-cyan-300 font-bold text-[11px] flex items-center justify-center space-x-1.5 cursor-pointer transition">
-              <i data-lucide="upload" class="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400"></i>
-              <span>Upload / PDF</span>
-              <input type="file" id="input-upload-taxtoken" accept="image/*,application/pdf" class="hidden" onchange="handleDocFileChosen('taxtoken', 'Tax Token', 'upload', this)">
-            </label>
-            <button onclick="triggerSingleSideScan('taxtoken', 'Tax Token', 'front')" class="py-2 px-2.5 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#11151e] dark:hover:bg-[#181f2c] border border-[#dcd6c8] dark:border-[#212735] text-amber-700 dark:text-amber-300 font-bold text-[11px] flex items-center justify-center space-x-1.5 cursor-pointer transition">
-              <i data-lucide="camera" class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400"></i>
-              <span>Scan</span>
-            </button>
-          </div>
-          <!-- Hidden Camera Fallback for Tax Token -->
-          <input type="file" id="input-camera-taxtoken-front" accept="image/*" capture="environment" class="hidden" onchange="handleDocFileChosen('taxtoken', 'Tax Token', 'front', this)">
-
-          <button id="btn-del-taxtoken" onclick="deleteDoc('taxtoken')" class="hidden w-full py-1 text-[10px] text-rose-600 dark:text-rose-400 font-mono text-center">
-            Remove Tax Token
-          </button>
-        </div>
-
-        <!-- Slot 4: Smart Card (Vehicle Registration) - 2 Sided -->
-        <div class="p-3.5 rounded-2xl bg-white dark:bg-[#0b0e14] border border-[#e5e2da] dark:border-[#191e2b] space-y-2.5 shadow-sm dark:shadow-lg transition-colors duration-200">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-2">
-              <i data-lucide="award" class="w-4 h-4 text-cyan-600 dark:text-cyan-400"></i>
-              <span class="text-xs font-bold text-slate-900 dark:text-white">Smart Card</span>
-            </div>
-            <span id="badge-smartcard" class="text-[9px] px-1.5 py-0.5 rounded font-mono font-bold bg-[#f0ece1] dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-[#e0dad0] dark:border-slate-800">EMPTY</span>
-          </div>
-          <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-            <span>Vehicle Registration (2 Sides)</span>
-            <div class="flex items-center space-x-1.5">
-              <span id="subbadge-smartcard-front" class="px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">F: Empty</span>
-              <span id="subbadge-smartcard-back" class="px-1 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">B: Empty</span>
-            </div>
-          </div>
-
-          <div id="thumb-wrap-smartcard" class="w-full h-28 rounded-lg bg-[#f0ece1] dark:bg-[#0e121a] border border-[#e0dad0] dark:border-[#1a202c] flex items-center justify-center overflow-hidden cursor-pointer relative group" onclick="viewDocFullscreen('smartcard')">
-            <div id="placeholder-smartcard" class="text-center p-3 text-slate-400 dark:text-slate-500 space-y-1">
-              <i data-lucide="image" class="w-6 h-6 mx-auto opacity-50"></i>
-              <div class="text-[10px] font-mono">No Document Uploaded</div>
-            </div>
-            <img id="img-smartcard" src="" alt="Smart Card Preview" class="hidden w-full h-full object-cover">
-            <div class="hidden group-hover:flex absolute inset-0 bg-black/40 items-center justify-center text-white text-[11px] font-bold font-mono space-x-1">
-              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
-              <span>View Fullscreen</span>
-            </div>
-          </div>
-
-          <!-- Primary: Scan Both Sides (Front first, then Back) -->
-          <button onclick="startTwoSideScan('smartcard', 'Smart Card')" class="w-full py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-extrabold text-[11px] flex items-center justify-center space-x-1.5 shadow transition active:scale-95">
-            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-            <span>Scan (Front & Back)</span>
-          </button>
-
-          <!-- Secondary Row: Upload File / PDF + Quick Single Side Rescans -->
-          <div class="grid grid-cols-3 gap-1.5 pt-0.5">
-            <label class="py-1.5 px-1 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#11151e] dark:hover:bg-[#181f2c] border border-[#dcd6c8] dark:border-[#212735] text-cyan-700 dark:text-cyan-300 font-bold text-[10px] flex items-center justify-center space-x-1 cursor-pointer transition text-center">
-              <i data-lucide="upload" class="w-3 h-3 text-cyan-600 dark:text-cyan-400"></i>
-              <span>Upload/PDF</span>
-              <input type="file" id="input-upload-smartcard" accept="image/*,application/pdf" class="hidden" onchange="handleDocFileChosen('smartcard', 'Smart Card', 'upload', this)">
-            </label>
-            <button onclick="triggerSingleSideScan('smartcard', 'Smart Card', 'front')" class="py-1.5 px-1 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#11151e] dark:hover:bg-[#181f2c] border border-[#dcd6c8] dark:border-[#212735] text-slate-700 dark:text-slate-300 font-bold text-[10px] flex items-center justify-center space-x-1 transition">
-              <i data-lucide="camera" class="w-3 h-3 text-amber-500"></i>
-              <span>Front</span>
-            </button>
-            <button onclick="triggerSingleSideScan('smartcard', 'Smart Card', 'back')" class="py-1.5 px-1 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#11151e] dark:hover:bg-[#181f2c] border border-[#dcd6c8] dark:border-[#212735] text-slate-700 dark:text-slate-300 font-bold text-[10px] flex items-center justify-center space-x-1 transition">
-              <i data-lucide="camera" class="w-3 h-3 text-amber-500"></i>
-              <span>Back</span>
-            </button>
-          </div>
-          <!-- Hidden Inputs for Camera Fallback -->
-          <input type="file" id="input-camera-smartcard-front" accept="image/*" capture="environment" class="hidden" onchange="handleDocFileChosen('smartcard', 'Smart Card', 'front', this)">
-          <input type="file" id="input-camera-smartcard-back" accept="image/*" capture="environment" class="hidden" onchange="handleDocFileChosen('smartcard', 'Smart Card', 'back', this)">
-
-          <button id="btn-del-smartcard" onclick="deleteDoc('smartcard')" class="hidden w-full py-1 text-[10px] text-rose-600 dark:text-rose-400 font-mono text-center">
-            Remove Smart Card
-          </button>
-        </div>
 
       </div>
 
@@ -1015,19 +768,6 @@
         <div class="space-y-2 pt-2">
           <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider font-mono">
             Cluster Maneuver Direction Tests
-          </div>
-
-          <!-- Preview Connected Popup -->
-          <div class="p-3 rounded-xl bg-[#f0ece1] dark:bg-[#0e121a] border border-[#e0dad0] dark:border-[#1a202c] flex items-center justify-between">
-            <div class="flex items-center space-x-2.5">
-              <div class="w-7 h-7 rounded-lg bg-white/80 dark:bg-slate-800/80 flex items-center justify-center text-amber-600 dark:text-amber-400">
-                <i data-lucide="sparkles" class="w-4 h-4"></i>
-              </div>
-              <span class="font-bold text-xs text-slate-900 dark:text-white">Connected Popup Preview</span>
-            </div>
-            <button onclick="showN160ConnectedPopup()" class="px-3.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs font-mono shadow-sm transition">
-              Test
-            </button>
           </div>
 
           <!-- TURN 143 m • ETD 14 Km ('I') -->
@@ -1221,70 +961,6 @@
   </main>
 
   <!-- ========================================================================= -->
-  <!-- POPUP MODAL: "YOUR N160 USD IS CONNECTED"                                 -->
-  <!-- ========================================================================= -->
-  <div id="n160-connected-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 dark:bg-black/65 backdrop-blur-lg hidden transition-opacity duration-300">
-    <div class="liquid-glass-modal border border-amber-500/40 rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl relative overflow-hidden">
-      <!-- Ambient Glows -->
-      <div class="absolute -top-16 -right-16 w-36 h-36 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div class="absolute -bottom-16 -left-16 w-36 h-36 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-      <!-- Motorcycle Image Container -->
-      <div class="relative rounded-2xl overflow-hidden border border-[#e5e2da] dark:border-[#212735] shadow-inner bg-black">
-        <img src="n160_usd_black.jpg" alt="Bajaj Pulsar N160 USD Brooklyn Black" class="w-full h-44 object-cover object-center">
-        
-        <!-- Floating Aesthetic Bluetooth Badge -->
-        <div class="absolute bottom-2.5 right-2.5 flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-black/85 backdrop-blur-md border border-cyan-500/70 text-cyan-400 font-mono text-[10px] font-bold shadow-lg">
-          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
-          <i data-lucide="bluetooth" class="w-3.5 h-3.5 text-cyan-400"></i>
-          <span>PAIRED</span>
-        </div>
-
-        <!-- Golden USD Badge -->
-        <div class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded bg-amber-500/90 text-black font-black text-[9px] tracking-wider uppercase font-mono shadow">
-          USD Inverted Forks
-        </div>
-      </div>
-
-      <!-- Connection Info -->
-      <div class="text-center space-y-1">
-        <h3 class="text-base font-black text-slate-900 dark:text-white tracking-wider flex items-center justify-center space-x-1.5">
-          <span>Your N160 UGP is Connected</span>
-          <i data-lucide="check-circle" class="w-4 h-4 text-emerald-500"></i>
-        </h3>
-        <p class="text-xs text-slate-500 dark:text-slate-400 font-mono">
-          PULSAR0123 &bull; Brooklyn Black Link Active
-        </p>
-        <div class="text-[11px] text-amber-700 dark:text-amber-300 font-mono pt-0.5">
-          Ready for real-time Google Maps turn streaming
-        </div>
-      </div>
-
-      <!-- Auto-redirect progress bar (2 seconds) -->
-      <div class="space-y-1.5 pt-1">
-        <div class="flex justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400">
-          <span>Redirecting to Maps</span>
-          <span id="connected-countdown-text">2s</span>
-        </div>
-        <div class="w-full h-1.5 bg-[#e5e2da] dark:bg-[#171c26] rounded-full overflow-hidden">
-          <div id="connected-progress-bar" class="h-full bg-gradient-to-r from-amber-500 via-cyan-400 to-emerald-400 transition-all duration-[2000ms] ease-linear" style="width: 100%;"></div>
-        </div>
-      </div>
-
-      <!-- Action Buttons -->
-      <div class="space-y-2 pt-1">
-        <button onclick="confirmRedirectToMaps()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-400 hover:from-cyan-400 hover:to-emerald-300 text-black font-extrabold text-xs transition flex items-center justify-center space-x-2 shadow-lg">
-          <span>Go to Maps Now</span>
-          <i data-lucide="arrow-right" class="w-4 h-4"></i>
-        </button>
-        <button onclick="closeConnectedModal()" class="w-full py-1 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
-          Stay on Console
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================================= -->
   <!-- POPUP MODAL: "SYSTEM SOFTWARE UPDATE"                                     -->
   <!-- ========================================================================= -->
   <div id="app-update-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 dark:bg-black/65 backdrop-blur-lg hidden transition-opacity duration-300">
@@ -1318,7 +994,7 @@
       <div id="update-modal-latest" class="hidden p-4 rounded-2xl liquid-glass-subcard border text-center space-y-1.5">
         <i data-lucide="check-circle-2" class="w-8 h-8 text-emerald-500 mx-auto"></i>
         <div class="font-bold text-xs text-slate-900 dark:text-white">This is the latest version!</div>
-        <div id="update-latest-version-txt" class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">N160 UGP v1.3.14</div>
+        <div id="update-latest-version-txt" class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">N160 UGP v1.3.15</div>
       </div>
 
       <!-- State 3: Update Available State -->
@@ -1329,7 +1005,7 @@
             <span id="update-new-version-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-bold font-mono">New Version Available</span>
           </div>
           <div class="text-xs font-mono text-slate-700 dark:text-slate-300">
-            <span class="text-slate-400">Current:</span> <span id="update-curr-version">v1.3.13</span> &rarr; <span class="text-emerald-500 font-bold">New:</span> <span id="update-avail-version">v1.3.14</span>
+            <span class="text-slate-400">Current:</span> <span id="update-curr-version">v1.3.14</span> &rarr; <span class="text-emerald-500 font-bold">New:</span> <span id="update-avail-version">v1.3.15</span>
           </div>
           <div class="border-t border-[#e5e2da] dark:border-[#1e2535] pt-2">
             <div class="text-[10px] uppercase font-bold text-slate-400 font-mono mb-1">Release Notes</div>
@@ -1366,43 +1042,6 @@
   </div>
 
   <!-- ========================================================================= -->
-  <!-- FULLSCREEN DOCUMENT VIEWER MODAL                                          -->
-  <!-- ========================================================================= -->
-  <div id="doc-fullscreen-modal" class="fixed inset-0 z-50 flex flex-col justify-between p-4 bg-black/95 backdrop-blur-lg hidden">
-    <!-- Top Bar -->
-    <div class="flex items-center justify-between pb-3 border-b border-[#1c2230]">
-      <div>
-        <h4 id="fullscreen-doc-title" class="text-sm font-bold text-white">Document</h4>
-        <div id="fullscreen-doc-subtitle" class="text-[10px] text-emerald-400 font-mono">Official Motorcycle Record</div>
-      </div>
-      <div class="flex items-center space-x-2">
-        <div id="doc-side-tabs" class="hidden flex items-center space-x-1 p-0.5 rounded-lg bg-[#141822] border border-[#212735]">
-          <button onclick="switchDocFullscreenSide('combined')" id="tab-side-combined" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-cyan-600 text-white">Both Sides</button>
-          <button onclick="switchDocFullscreenSide('front')" id="tab-side-front" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold text-slate-400 hover:text-white">Front</button>
-          <button onclick="switchDocFullscreenSide('back')" id="tab-side-back" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold text-slate-400 hover:text-white">Back</button>
-        </div>
-        <button onclick="closeDocFullscreen()" class="p-1.5 rounded-lg bg-[#141822] text-slate-300 hover:text-white">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-    </div>
-
-    <!-- Viewer Center Area -->
-    <div class="flex-1 flex items-center justify-center p-2 overflow-auto">
-      <img id="fullscreen-doc-img" src="" alt="Fullscreen Document" class="max-w-full max-h-[75vh] object-contain rounded-xl shadow-2xl transition-all duration-200">
-    </div>
-
-    <!-- Bottom Bar -->
-    <div class="pt-3 border-t border-[#1c2230] flex justify-between items-center text-xs font-mono text-slate-400">
-      <span id="fullscreen-doc-status-text">High-Res Encrypted Vault</span>
-      <button onclick="downloadActiveDoc()" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs flex items-center space-x-1.5 shadow-lg active:scale-95 transition">
-        <i data-lucide="download" class="w-4 h-4"></i>
-        <span>Save to Gallery</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- ========================================================================= -->
   <!-- MOBILE BOTTOM NAVIGATION BAR: Cluster Link > Maps > Document > Trips > CT -->
   <!-- ========================================================================= -->
   <nav id="bottom-nav" class="liquid-glass-nav rounded-full px-2 py-2 flex justify-around items-center fixed bottom-3 left-3 right-3 z-40 text-[10px] font-medium transition-colors duration-200">
@@ -1420,13 +1059,7 @@
       <span class="mt-0.5">Maps</span>
     </button>
 
-    <!-- Tab 3: Document -->
-    <button onclick="switchTab('documents')" id="m-tab-documents" class="tab-btn flex-1 flex flex-col items-center py-1 text-slate-500 dark:text-slate-400">
-      <i data-lucide="shield-check" class="w-5 h-5"></i>
-      <span class="mt-0.5">Document</span>
-    </button>
-
-    <!-- Tab 4: Trips -->
+    <!-- Tab 3: Trips -->
     <button onclick="switchTab('trips')" id="m-tab-trips" class="tab-btn flex-1 flex flex-col items-center py-1 text-slate-500 dark:text-slate-400">
       <i data-lucide="compass" class="w-5 h-5"></i>
       <span class="mt-0.5">Trips</span>
@@ -1494,26 +1127,10 @@
       const x = (btnRect.left - navRect.left) + inset;
 
       pill.style.transition = animate
-        ? 'transform 0.38s cubic-bezier(0.22, 1.28, 0.36, 1), width 0.30s cubic-bezier(0.22, 1.28, 0.36, 1)'
+        ? 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1)'
         : 'none';
-
-      if (animate) {
-        pill.classList.add('is-gliding');
-        clearTimeout(navGlideTimer);
-        navGlideTimer = setTimeout(() => pill.classList.remove('is-gliding'), 260);
-        pill.style.width = `${width}px`;
-        pill.style.transform = `translate3d(${x}px, 0, 0) scaleX(1.05) scaleY(0.96)`;
-        requestAnimationFrame(() => {
-          setTimeout(() => {
-            if (!isNavDragging) {
-              pill.style.transform = `translate3d(${x}px, 0, 0) scaleX(1) scaleY(1)`;
-            }
-          }, 90);
-        });
-      } else {
-        pill.style.width = `${width}px`;
-        pill.style.transform = `translate3d(${x}px, 0, 0) scaleX(1) scaleY(1)`;
-      }
+      pill.style.width = `${width}px`;
+      pill.style.transform = `translate3d(${x}px, 0, 0) scaleX(1) scaleY(1)`;
     }
 
     function highlightNavButtonOnly(targetBtn) {
@@ -2298,7 +1915,6 @@
 
     // --- Google Maps Live Navigation Listener Callbacks ---
     window.onGmapsNavUpdate = function(maneuver, distanceMeters, street, roundaboutExit, fullText, totalDistMeters = 0, etaMinutes = 15) {
-      triggerConnectedPopupOnce();
       updateGmapsLiveCueUI(maneuver, distanceMeters, street, roundaboutExit, fullText, totalDistMeters, etaMinutes);
     };
 
@@ -2818,15 +2434,11 @@
 
       // 1. Trigger automatic GPS Ride Recording!
       startAutoTripRecording(address);
-
-      // 2. Show Popup with Motorcycle Picture & 2-Second Redirect!
-      triggerConnectedPopupOnce();
     };
 
     window.onBleDisconnected = function(address) {
       window.n160Connected = false;
       window.n160Connecting = false;
-      hasShownConnectedPopup = false;
       document.getElementById('bt-status-dot').className = 'w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-600';
       document.getElementById('bt-status-text').innerText = 'Bluetooth: Disconnected';
 
@@ -2904,7 +2516,7 @@
     // SYSTEM SOFTWARE UPDATE CHECKER & AUTO-UPDATER
     // =========================================================================
     let latestUpdateInfo = null;
-    let currentAppVersionName = '1.3.14';
+    let currentAppVersionName = '1.3.15';
     let currentAppVersionCode = 11;
 
     function initAppVersion() {
@@ -3117,7 +2729,6 @@
       startLiveGpsTracking();
       checkGmapsSyncStatus();
       renderTripLogsTable();
-      await initDocDb();
       window.addEventListener('focus', checkGmapsSyncStatus);
 
       // Auto-reconnect: Check bonded cluster and trigger scan
