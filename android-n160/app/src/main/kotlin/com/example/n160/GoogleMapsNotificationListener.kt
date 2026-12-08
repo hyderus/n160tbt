@@ -57,6 +57,9 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
 
         private var activeListener: GmapsListener? = null
 
+        @Volatile
+        private var activeService: GoogleMapsNotificationListener? = null
+
         fun setListener(listener: GmapsListener?) {
             activeListener = listener
         }
@@ -76,6 +79,14 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
                 )
             }
         }
+
+        fun retransmitOrScanActiveNav(context: Context) {
+            if (isNavigating) {
+                retransmitActiveNavIfConnected(context)
+            } else {
+                activeService?.scanActiveNotifications()
+            }
+        }
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -83,8 +94,19 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        activeService = this
         Log.i(TAG, "GoogleMapsNotificationListener connected successfully! Scanning active notifications...")
         scanActiveNotifications()
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        if (activeService === this) activeService = null
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        if (activeService === this) activeService = null
     }
 
     private fun scanActiveNotifications() {
@@ -93,6 +115,7 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
             for (sbn in active) {
                 if (sbn.packageName == GOOGLE_MAPS_PACKAGE) {
                     val notification = sbn.notification ?: continue
+                    if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) continue
                     val extras = notification.extras ?: continue
                     val combined = extractAllNotificationText(extras, notification)
                     if (combined.isNotEmpty() && isNavigationNotification(combined, notification)) {
@@ -144,6 +167,7 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
         }
 
         if (pkg != GOOGLE_MAPS_PACKAGE) return
+        if ((notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
 
         val combined = extractAllNotificationText(extras, notification)
         if (combined.isEmpty()) return
@@ -175,6 +199,7 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
                 val hasActiveGmapsNav = active?.any { activeSbn ->
                     activeSbn.packageName == GOOGLE_MAPS_PACKAGE &&
                     activeSbn.notification != null &&
+                    (activeSbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) == 0 &&
                     activeSbn.notification.extras != null &&
                     isNavigationNotification(
                         extractAllNotificationText(activeSbn.notification.extras, activeSbn.notification),
@@ -197,6 +222,7 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
                     val stillNavigating = active?.any { activeSbn ->
                         activeSbn.packageName == GOOGLE_MAPS_PACKAGE &&
                         activeSbn.notification != null &&
+                        (activeSbn.notification.flags and Notification.FLAG_GROUP_SUMMARY) == 0 &&
                         activeSbn.notification.extras != null &&
                         isNavigationNotification(
                             extractAllNotificationText(activeSbn.notification.extras, activeSbn.notification),

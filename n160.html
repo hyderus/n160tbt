@@ -74,6 +74,61 @@
       font-family: 'Chakra Petch', sans-serif;
     }
 
+    /* Liquid Glass Bottom Navigation */
+    .liquid-glass-nav {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(22px) saturate(185%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow:
+        0 10px 30px rgba(15, 23, 42, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.90),
+        inset 0 -1px 0 rgba(15, 23, 42, 0.04);
+    }
+
+    html.dark .liquid-glass-nav {
+      background: rgba(12, 16, 24, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        0 12px 34px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .liquid-glass-pill {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 0;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(8, 145, 178, 0.18), rgba(6, 182, 212, 0.10));
+      border: 1px solid rgba(8, 145, 178, 0.25);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.75),
+        0 4px 12px rgba(8, 145, 178, 0.12);
+      transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    html.dark .liquid-glass-pill {
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.20), rgba(8, 145, 178, 0.10));
+      border: 1px solid rgba(34, 211, 238, 0.26);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.18),
+        0 4px 14px rgba(34, 211, 238, 0.15);
+    }
+
+    .liquid-glass-nav .tab-btn {
+      position: relative;
+      z-index: 1;
+      transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.22s ease;
+    }
+
+    .liquid-glass-nav .tab-btn.is-active {
+      transform: translateY(-1px) scale(1.04);
+    }
+
     /* Custom scrollbars */
     ::-webkit-scrollbar {
       width: 4px;
@@ -122,7 +177,7 @@
       <!-- Check for Version Update Button -->
       <button onclick="triggerCheckUpdate(true)" id="app-update-btn" title="Check for Updates" class="relative px-2.5 py-1.5 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#0f131a] dark:hover:bg-[#161c28] text-slate-800 dark:text-slate-200 border border-[#dcd6c8] dark:border-[#22293a] text-xs font-bold font-mono transition flex items-center space-x-1.5 shadow-sm active:scale-95">
         <img src="data:image/png;base64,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" alt="Update" style="width: 18px; height: 18px; min-width: 18px; min-height: 18px; object-fit: contain; display: inline-block; vertical-align: middle;" />
-        <span id="app-version-badge" class="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300">v1.3.7</span>
+        <span id="app-version-badge" class="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300">v1.3.8</span>
         <!-- Glowing green/cyan badge dot when update is detected -->
         <span id="update-badge-dot" class="hidden absolute -top-1 -right-1 flex h-3 w-3">
           <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -168,32 +223,22 @@
     <section id="view-telematics" class="tab-view block space-y-4">
       
       <div class="bg-white dark:bg-[#0b0e14] border border-[#e5e2da] dark:border-[#191e2b] p-4 sm:p-5 rounded-2xl space-y-4 shadow-sm dark:shadow-xl transition-colors duration-200">
-        <div class="flex justify-between items-center">
+        <div class="flex justify-between items-center gap-2">
           <div>
             <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center space-x-2">
-              <i data-lucide="bluetooth" class="w-4 h-4 text-cyan-600 dark:text-cyan-400"></i>
-              <span>Pulsar N160 Instrument Cluster Connection</span>
+              <i id="ble-header-icon" data-lucide="bluetooth" class="w-4 h-4 text-cyan-600 dark:text-cyan-400"></i>
+              <span id="ble-header-status">No Bike Connected</span>
             </h3>
-            
           </div>
-          <button onclick="triggerBleScan()" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white dark:text-black font-bold text-xs flex items-center space-x-1.5 transition shadow-md">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>Scan for Cluster</span>
-          </button>
-        </div>
-
-        <!-- Connection State Card -->
-        <div class="p-3.5 rounded-xl bg-[#f0ece1] dark:bg-[#07090e] border border-[#e0dad0] dark:border-[#161a24] flex items-center justify-between">
-          <div class="flex items-center space-x-3">
-            <span id="ble-banner-icon" class="w-3 h-3 rounded-full bg-slate-400 dark:bg-slate-600"></span>
-            <div>
-              <div id="ble-banner-name" class="font-bold text-xs text-slate-900 dark:text-white">No Bike Connected</div>
-              <div id="ble-banner-sub" class="text-[10px] text-slate-500 dark:text-slate-400 font-mono">Turn on Pulsar N160 ignition and tap Scan</div>
-            </div>
+          <div class="flex items-center space-x-2">
+            <button id="ble-disconnect-btn" onclick="triggerBleDisconnect()" class="hidden px-2.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/80 dark:hover:bg-rose-900 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold transition">
+              Disconnect
+            </button>
+            <button onclick="triggerBleScan()" class="px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white dark:text-black font-bold text-xs flex items-center space-x-1.5 transition shadow-md">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Scan for Cluster</span>
+            </button>
           </div>
-          <button id="ble-disconnect-btn" onclick="triggerBleDisconnect()" class="hidden px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/80 dark:hover:bg-rose-900 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold">
-            Disconnect
-          </button>
         </div>
 
         <!-- Scanned Device List -->
@@ -795,28 +840,41 @@
             </button>
           </div>
 
-          <!-- Sharp Right ('J') -->
+          <!-- Sharp Right ('F') -->
           <div class="p-3 rounded-xl bg-[#f0ece1] dark:bg-[#0e121a] border border-[#e0dad0] dark:border-[#1a202c] flex items-center justify-between">
             <div class="flex items-center space-x-2.5">
               <div class="w-7 h-7 rounded-lg bg-white/80 dark:bg-slate-800/80 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
                 <i data-lucide="corner-down-right" class="w-4 h-4"></i>
               </div>
-              <span class="font-bold text-xs text-slate-900 dark:text-white">Sharp Right 300m ('J')</span>
+              <span class="font-bold text-xs text-slate-900 dark:text-white">Sharp Right 300m ('F')</span>
             </div>
-            <button onclick="testManeuver('J', 300, 'Kawran Bazar', 0, 5000, 10)" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs font-mono shadow-sm transition">
+            <button onclick="testManeuver('F', 300, 'Kawran Bazar', 0, 5000, 10)" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs font-mono shadow-sm transition">
               Test
             </button>
           </div>
 
-          <!-- Sharp Left ('I') -->
+          <!-- Sharp Left ('E') -->
           <div class="p-3 rounded-xl bg-[#f0ece1] dark:bg-[#0e121a] border border-[#e0dad0] dark:border-[#1a202c] flex items-center justify-between">
             <div class="flex items-center space-x-2.5">
               <div class="w-7 h-7 rounded-lg bg-white/80 dark:bg-slate-800/80 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
                 <i data-lucide="corner-down-left" class="w-4 h-4"></i>
               </div>
-              <span class="font-bold text-xs text-slate-900 dark:text-white">Sharp Left 300m ('I')</span>
+              <span class="font-bold text-xs text-slate-900 dark:text-white">Sharp Left 300m ('E')</span>
             </div>
-            <button onclick="testManeuver('I', 300, 'Panthapath', 0, 5000, 10)" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs font-mono shadow-sm transition">
+            <button onclick="testManeuver('E', 300, 'Panthapath', 0, 5000, 10)" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs font-mono shadow-sm transition">
+              Test
+            </button>
+          </div>
+
+          <!-- Turn Right ('J') -->
+          <div class="p-3 rounded-xl bg-[#f0ece1] dark:bg-[#0e121a] border border-[#e0dad0] dark:border-[#1a202c] flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+              <div class="w-7 h-7 rounded-lg bg-white/80 dark:bg-slate-800/80 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
+                <i data-lucide="corner-up-right" class="w-4 h-4"></i>
+              </div>
+              <span class="font-bold text-xs text-slate-900 dark:text-white">Turn Right 200m ('J')</span>
+            </div>
+            <button onclick="testManeuver('J', 200, 'Dhanmondi 27', 0, 7000, 14)" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs font-mono shadow-sm transition">
               Test
             </button>
           </div>
@@ -847,41 +905,54 @@
             </button>
           </div>
 
-          <!-- Continue Straight 500m ('A') -->
+          <!-- Continue Straight 500m ('G') -->
           <div class="p-3 rounded-xl bg-[#f0ece1] dark:bg-[#0e121a] border border-[#e0dad0] dark:border-[#1a202c] flex items-center justify-between">
             <div class="flex items-center space-x-2.5">
               <div class="w-7 h-7 rounded-lg bg-white/80 dark:bg-slate-800/80 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
                 <i data-lucide="arrow-up" class="w-4 h-4"></i>
               </div>
-              <span class="font-bold text-xs text-slate-900 dark:text-white">Continue Straight 500m ('A')</span>
+              <span class="font-bold text-xs text-slate-900 dark:text-white">Continue Straight 500m ('G')</span>
             </div>
-            <button onclick="testManeuver('A', 500, 'Expressway', 0, 25000, 30)" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs font-mono shadow-sm transition">
+            <button onclick="testManeuver('G', 500, 'Expressway', 0, 25000, 30)" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs font-mono shadow-sm transition">
               Test
             </button>
           </div>
 
-          <!-- Keep Left 250m ('B') -->
+          <!-- Keep Left 250m ('Z') -->
           <div class="p-3 rounded-xl bg-[#f0ece1] dark:bg-[#0e121a] border border-[#e0dad0] dark:border-[#1a202c] flex items-center justify-between">
             <div class="flex items-center space-x-2.5">
               <div class="w-7 h-7 rounded-lg bg-white/80 dark:bg-slate-800/80 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
                 <i data-lucide="git-fork" class="w-4 h-4"></i>
               </div>
-              <span class="font-bold text-xs text-slate-900 dark:text-white">Keep Left 250m ('B')</span>
+              <span class="font-bold text-xs text-slate-900 dark:text-white">Keep Left 250m ('Z')</span>
             </div>
-            <button onclick="testManeuver('B', 250, 'Gulshan Avenue', 0, 18000, 22)" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs font-mono shadow-sm transition">
+            <button onclick="testManeuver('Z', 250, 'Gulshan Avenue', 0, 18000, 22)" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs font-mono shadow-sm transition">
               Test
             </button>
           </div>
 
-          <!-- Destination Arrived ('R') -->
+          <!-- Fork Right 250m ('R') -->
+          <div class="p-3 rounded-xl bg-[#f0ece1] dark:bg-[#0e121a] border border-[#e0dad0] dark:border-[#1a202c] flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+              <div class="w-7 h-7 rounded-lg bg-white/80 dark:bg-slate-800/80 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
+                <i data-lucide="git-branch" class="w-4 h-4"></i>
+              </div>
+              <span class="font-bold text-xs text-slate-900 dark:text-white">Fork Right 250m ('R')</span>
+            </div>
+            <button onclick="testManeuver('R', 250, 'Banani Overpass', 0, 16000, 20)" class="px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs font-mono shadow-sm transition">
+              Test
+            </button>
+          </div>
+
+          <!-- Destination Arrived ('H') -->
           <div class="p-3 rounded-xl bg-[#f0ece1] dark:bg-[#0e121a] border border-[#e0dad0] dark:border-[#1a202c] flex items-center justify-between">
             <div class="flex items-center space-x-2.5">
               <div class="w-7 h-7 rounded-lg bg-white/80 dark:bg-slate-800/80 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                 <i data-lucide="flag" class="w-4 h-4"></i>
               </div>
-              <span class="font-bold text-xs text-slate-900 dark:text-white">Destination Arrived ('R')</span>
+              <span class="font-bold text-xs text-slate-900 dark:text-white">Destination Arrived ('H')</span>
             </div>
-            <button onclick="testManeuver('R', 0, 'Destination', 0, 0, 0)" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs font-mono shadow-sm transition">
+            <button onclick="testManeuver('H', 0, 'Destination', 0, 0, 0)" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs font-mono shadow-sm transition">
               Test
             </button>
           </div>
@@ -992,7 +1063,7 @@
       <div id="update-modal-latest" class="hidden p-4 rounded-2xl bg-[#f0ece1] dark:bg-[#0c0f17] border border-[#e0dad0] dark:border-[#1a202c] text-center space-y-1.5">
         <i data-lucide="check-circle-2" class="w-8 h-8 text-emerald-500 mx-auto"></i>
         <div class="font-bold text-xs text-slate-900 dark:text-white">This is the latest version!</div>
-        <div id="update-latest-version-txt" class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">N160 UGP v1.3.7</div>
+        <div id="update-latest-version-txt" class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">N160 UGP v1.3.8</div>
       </div>
 
       <!-- State 3: Update Available State -->
@@ -1003,7 +1074,7 @@
             <span id="update-new-version-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-bold font-mono">New Version Available</span>
           </div>
           <div class="text-xs font-mono text-slate-700 dark:text-slate-300">
-            <span class="text-slate-400">Current:</span> <span id="update-curr-version">v1.3.6</span> &rarr; <span class="text-emerald-500 font-bold">New:</span> <span id="update-avail-version">v1.3.7</span>
+            <span class="text-slate-400">Current:</span> <span id="update-curr-version">v1.3.7</span> &rarr; <span class="text-emerald-500 font-bold">New:</span> <span id="update-avail-version">v1.3.8</span>
           </div>
           <div class="border-t border-[#e5e2da] dark:border-[#1e2535] pt-2">
             <div class="text-[10px] uppercase font-bold text-slate-400 font-mono mb-1">Release Notes</div>
@@ -1079,34 +1150,35 @@
   <!-- ========================================================================= -->
   <!-- MOBILE BOTTOM NAVIGATION BAR: Cluster Link > Maps > Document > Trips > CT -->
   <!-- ========================================================================= -->
-  <nav class="border-t border-[#e5e2da] dark:border-[#141822] bg-white/95 dark:bg-[#000000]/95 backdrop-blur-md px-2 py-2 flex justify-around fixed bottom-0 left-0 right-0 z-40 text-[10px] font-medium transition-colors duration-200">
-    
+  <nav id="bottom-nav" class="liquid-glass-nav rounded-3xl px-2 py-2.5 flex justify-around items-center fixed bottom-3 left-3 right-3 z-40 text-[10px] font-medium transition-colors duration-200">
+    <div id="nav-liquid-pill" class="liquid-glass-pill"></div>
+
     <!-- Tab 1: Cluster Link -->
-    <button onclick="switchTab('telematics')" id="m-tab-telematics" class="tab-btn flex flex-col items-center text-cyan-600 dark:text-cyan-400 transition">
+    <button onclick="switchTab('telematics')" id="m-tab-telematics" class="tab-btn is-active flex-1 flex flex-col items-center py-1 text-cyan-600 dark:text-cyan-400">
       <i data-lucide="bluetooth" class="w-5 h-5"></i>
       <span class="mt-0.5">Cluster Link</span>
     </button>
 
     <!-- Tab 2: Maps -->
-    <button onclick="switchTab('navigation')" id="m-tab-navigation" class="tab-btn flex flex-col items-center text-slate-500 dark:text-slate-400 transition">
+    <button onclick="switchTab('navigation')" id="m-tab-navigation" class="tab-btn flex-1 flex flex-col items-center py-1 text-slate-500 dark:text-slate-400">
       <i data-lucide="navigation-2" class="w-5 h-5"></i>
       <span class="mt-0.5">Maps</span>
     </button>
 
     <!-- Tab 3: Document -->
-    <button onclick="switchTab('documents')" id="m-tab-documents" class="tab-btn flex flex-col items-center text-slate-500 dark:text-slate-400 transition">
+    <button onclick="switchTab('documents')" id="m-tab-documents" class="tab-btn flex-1 flex flex-col items-center py-1 text-slate-500 dark:text-slate-400">
       <i data-lucide="shield-check" class="w-5 h-5"></i>
       <span class="mt-0.5">Document</span>
     </button>
 
     <!-- Tab 4: Trips -->
-    <button onclick="switchTab('trips')" id="m-tab-trips" class="tab-btn flex flex-col items-center text-slate-500 dark:text-slate-400 transition">
+    <button onclick="switchTab('trips')" id="m-tab-trips" class="tab-btn flex-1 flex flex-col items-center py-1 text-slate-500 dark:text-slate-400">
       <i data-lucide="compass" class="w-5 h-5"></i>
       <span class="mt-0.5">Trips</span>
     </button>
 
     <!-- Tab 5: CT -->
-    <button onclick="switchTab('ct')" id="m-tab-ct" class="tab-btn flex flex-col items-center text-slate-500 dark:text-slate-400 transition">
+    <button onclick="switchTab('ct')" id="m-tab-ct" class="tab-btn flex-1 flex flex-col items-center py-1 text-slate-500 dark:text-slate-400">
       <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
       <span class="mt-0.5">CT</span>
     </button>
@@ -1149,11 +1221,34 @@
       }
     }
 
+    // --- Liquid Glass Bottom Nav Pill Positioner ---
+    function updateNavLiquidPill(activeBtn) {
+      const pill = document.getElementById('nav-liquid-pill');
+      const nav = document.getElementById('bottom-nav');
+      if (!pill || !nav || !activeBtn) return;
+      const navRect = nav.getBoundingClientRect();
+      const btnRect = activeBtn.getBoundingClientRect();
+      const inset = 4;
+      const width = Math.max(44, btnRect.width - inset * 2);
+      const x = (btnRect.left - navRect.left) + inset;
+      pill.style.width = `${width}px`;
+      pill.style.transform = `translate3d(${x}px, 0, 0)`;
+    }
+
+    window.addEventListener('resize', () => {
+      const activeBtn = document.querySelector('#bottom-nav .tab-btn.is-active');
+      if (activeBtn) updateNavLiquidPill(activeBtn);
+    });
+    document.addEventListener('DOMContentLoaded', () => {
+      const activeBtn = document.querySelector('#bottom-nav .tab-btn.is-active') || document.getElementById('m-tab-telematics');
+      if (activeBtn) requestAnimationFrame(() => updateNavLiquidPill(activeBtn));
+    });
+
     // --- Tab Switching Logic (Exact 5 Tab Order) ---
     function switchTab(tabId) {
       document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.remove('text-cyan-600', 'dark:text-cyan-400');
+        btn.classList.remove('text-cyan-600', 'dark:text-cyan-400', 'is-active');
         btn.classList.add('text-slate-500', 'dark:text-slate-400');
       });
 
@@ -1163,7 +1258,8 @@
       const activeBtn = document.getElementById(`m-tab-${tabId}`);
       if (activeBtn) {
         activeBtn.classList.remove('text-slate-500', 'dark:text-slate-400');
-        activeBtn.classList.add('text-cyan-600', 'dark:text-cyan-400');
+        activeBtn.classList.add('text-cyan-600', 'dark:text-cyan-400', 'is-active');
+        updateNavLiquidPill(activeBtn);
       }
 
       // Top menu header is only available in Cluster Link (telematics) tab
@@ -1829,10 +1925,12 @@
 
       if (titleEl) {
         const readableMap = {
-          'A': 'Continue Straight', 'B': 'Continue Straight', 'C': 'Bear Left', 'D': 'Bear Right',
-          'E': 'Turn Slight Left', 'F': 'Turn Slight Right', 'G': 'Keep Straight', 'H': 'Destination Arrived',
-          'I': 'Turn Left', 'J': 'Turn Right', 'O': 'U-Turn Left', 'P': 'Make a U-Turn',
-          'U': 'At the Roundabout', 'Z': 'Take the Motorway Exit'
+          'I': 'Turn Left', 'J': 'Turn Right', 'C': 'Slight Left', 'D': 'Slight Right',
+          'E': 'Sharp Left', 'F': 'Sharp Right', 'G': 'Continue Straight', 'V': 'Merge',
+          'Z': 'Keep Left', 'X': 'Keep Right', 'K': 'Ramp Left', 'L': 'Ramp Right',
+          'N': 'Roundabout Left', 'U': 'At the Roundabout', 'O': 'U-Turn Left', 'P': 'U-Turn Right',
+          'Q': 'Fork Left', 'R': 'Fork Right', 'Y': 'Take Ferry', 'T': 'Take Train',
+          'H': 'Destination Arrived', 'B': 'Wrong Way'
         };
         titleEl.innerText = readableMap[maneuver] || (fullText ? fullText.slice(0, 32) : 'Turn Cue');
       }
@@ -2304,10 +2402,12 @@
       document.getElementById('bt-status-dot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
       document.getElementById('bt-status-text').innerText = 'Connected: ' + (address || 'Pulsar N160');
 
-      document.getElementById('ble-banner-icon').className = 'w-3 h-3 rounded-full bg-emerald-500';
-      document.getElementById('ble-banner-name').innerText = 'Pulsar N160 Connected';
-      document.getElementById('ble-banner-sub').innerText = address || '0x1000 Service Active';
-      document.getElementById('ble-disconnect-btn').classList.remove('hidden');
+      const headerStatus = document.getElementById('ble-header-status');
+      if (headerStatus) headerStatus.innerText = 'Bike Connected';
+      const headerIcon = document.getElementById('ble-header-icon');
+      if (headerIcon) headerIcon.className = 'w-4 h-4 text-emerald-600 dark:text-emerald-400';
+      const disconnectBtn = document.getElementById('ble-disconnect-btn');
+      if (disconnectBtn) disconnectBtn.classList.remove('hidden');
 
       const statTbt = document.getElementById('stat-tbt-char');
       if (statTbt) { statTbt.innerText = 'Connected'; statTbt.className = 'text-cyan-700 dark:text-cyan-400 font-bold'; }
@@ -2330,10 +2430,12 @@
       document.getElementById('bt-status-dot').className = 'w-1.5 h-1.5 rounded-full bg-slate-400 dark:bg-slate-600';
       document.getElementById('bt-status-text').innerText = 'Bluetooth: Disconnected';
 
-      document.getElementById('ble-banner-icon').className = 'w-3 h-3 rounded-full bg-slate-400 dark:bg-slate-600';
-      document.getElementById('ble-banner-name').innerText = 'No Bike Connected';
-      document.getElementById('ble-banner-sub').innerText = 'Turn on Pulsar N160 ignition and tap Scan';
-      document.getElementById('ble-disconnect-btn').classList.add('hidden');
+      const headerStatus = document.getElementById('ble-header-status');
+      if (headerStatus) headerStatus.innerText = 'No Bike Connected';
+      const headerIcon = document.getElementById('ble-header-icon');
+      if (headerIcon) headerIcon.className = 'w-4 h-4 text-cyan-600 dark:text-cyan-400';
+      const disconnectBtn = document.getElementById('ble-disconnect-btn');
+      if (disconnectBtn) disconnectBtn.classList.add('hidden');
 
       // Automatically Stop & Save GPS Ride Log!
       stopAutoTripRecording("Bluetooth Disconnected");
@@ -2402,7 +2504,7 @@
     // SYSTEM SOFTWARE UPDATE CHECKER & AUTO-UPDATER
     // =========================================================================
     let latestUpdateInfo = null;
-    let currentAppVersionName = '1.3.7';
+    let currentAppVersionName = '1.3.8';
     let currentAppVersionCode = 11;
 
     function initAppVersion() {

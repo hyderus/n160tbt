@@ -168,6 +168,23 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     private var activeCallerName: String = ""
     private var callProgressSec: Int = 0
 
+    // Serial BLE GATT write queue (Android BluetoothGatt drops concurrent writes)
+    private sealed class GattOp {
+        data class WriteChar(
+            val char: BluetoothGattCharacteristic,
+            val data: ByteArray,
+            val coalesceKey: String? = null
+        ) : GattOp()
+        data class WriteDesc(
+            val desc: BluetoothGattDescriptor,
+            val value: ByteArray
+        ) : GattOp()
+    }
+    private val gattQueueLock = Any()
+    private val gattQueue = ArrayDeque<GattOp>()
+    private var gattOpInFlight = false
+    private var gattOpTimeoutRunnable: Runnable? = null
+
     // TBT repeating keep-alive tracking
     private var activeManeuverChar: Char? = null
     private var activeDistanceMeters: Int = 0
@@ -421,6 +438,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     private fun disconnectGattOnly() {
         stopHeartbeat()
         stopTbtRepeating()
+        clearGattQueue()
         tbtChar = null
         generalChar = null
         missedCallChar = null
@@ -546,10 +564,12 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
             connectedDeviceName = devName
             connectedDeviceAddress = devAddr
 
-            // Send initial Phone Status (0xC0 Byte0 + Battery Bars) to activate cluster icons
+            // Send initial Phone Status (0xC0 Byte0 + Battery Bars) to activate cluster icons,
+            // and re-transmit any active Google Maps navigation cue immediately on connect.
             mainHandler.postDelayed({
                 sendPhoneStatus()
                 startHeartbeat()
+                GoogleMapsNotificationListener.retransmitOrScanActiveNav(context)
             }, 300)
 
                         mainHandler.post {
@@ -569,6 +589,12 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
 
         override fun onCharacteristicWrite(gatt: BluetoothGatt?, characteristic: BluetoothGattCharacteristic?, status: Int) {
             Log.d(TAG, "onCharacteristicWrite (${characteristic?.uuid}): status=$status")
+            onGattOpCompleted()
+        }
+
+        override fun onDescriptorWrite(gatt: BluetoothGatt?, descriptor: BluetoothGattDescriptor?, status: Int) {
+            Log.d(TAG, "onDescriptorWrite (${descriptor?.uuid}): status=$status")
+            onGattOpCompleted()
         }
 
         override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray) {
@@ -602,30 +628,135 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         }
     }
 
+    private fun clearGattQueue() {
+        gattOpTimeoutRunnable?.let { mainHandler.removeCallbacks(it) }
+        gattOpTimeoutRunnable = null
+        synchronized(gattQueueLock) {
+            gattQueue.clear()
+            gattOpInFlight = false
+        }
+    }
+
+    private fun onGattOpCompleted() {
+        gattOpTimeoutRunnable?.let { mainHandler.removeCallbacks(it) }
+        gattOpTimeoutRunnable = null
+        synchronized(gattQueueLock) {
+            gattOpInFlight = false
+            dispatchNextGattOpLocked()
+        }
+    }
+
+    private fun enqueueGattOp(op: GattOp) {
+        synchronized(gattQueueLock) {
+            if (op is GattOp.WriteChar && op.coalesceKey != null) {
+                val iter = gattQueue.iterator()
+                while (iter.hasNext()) {
+                    val existing = iter.next()
+                    if (existing is GattOp.WriteChar && existing.coalesceKey == op.coalesceKey) {
+                        iter.remove()
+                    }
+                }
+            }
+            gattQueue.addLast(op)
+            if (!gattOpInFlight) {
+                dispatchNextGattOpLocked()
+            }
+        }
+    }
+
+    private fun dispatchNextGattOpLocked() {
+        val gatt = bluetoothGatt ?: run {
+            gattQueue.clear()
+            gattOpInFlight = false
+            return
+        }
+        val next = if (gattQueue.isNotEmpty()) gattQueue.removeFirst() else null
+        if (next == null) {
+            gattOpInFlight = false
+            return
+        }
+        gattOpInFlight = true
+
+        // Safety timeout in case a GATT callback is lost
+        gattOpTimeoutRunnable?.let { mainHandler.removeCallbacks(it) }
+        val timeout = Runnable {
+            Log.w(TAG, "GATT op timed out waiting for callback; advancing queue")
+            onGattOpCompleted()
+        }
+        gattOpTimeoutRunnable = timeout
+        mainHandler.postDelayed(timeout, 1200L)
+
+        val initiated = when (next) {
+            is GattOp.WriteChar -> {
+                val char = next.char
+                val writeType = if ((char.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0) {
+                    BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                } else if ((char.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0) {
+                    BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
+                } else {
+                    BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val res = gatt.writeCharacteristic(char, next.data, writeType)
+                    if (res != BluetoothStatusCodes.SUCCESS) {
+                        Log.w(TAG, "writeCharacteristic(${char.uuid}) returned status=$res")
+                    }
+                    res == BluetoothStatusCodes.SUCCESS
+                } else {
+                    @Suppress("DEPRECATION")
+                    char.writeType = writeType
+                    @Suppress("DEPRECATION")
+                    char.value = next.data
+                    @Suppress("DEPRECATION")
+                    val ok = gatt.writeCharacteristic(char)
+                    if (!ok) {
+                        Log.w(TAG, "writeCharacteristic(${char.uuid}) returned false")
+                    }
+                    ok
+                }
+            }
+            is GattOp.WriteDesc -> {
+                val desc = next.desc
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    gatt.writeDescriptor(desc, next.value) == BluetoothStatusCodes.SUCCESS
+                } else {
+                    @Suppress("DEPRECATION")
+                    desc.value = next.value
+                    @Suppress("DEPRECATION")
+                    gatt.writeDescriptor(desc)
+                }
+            }
+        }
+
+        if (!initiated) {
+            mainHandler.removeCallbacks(timeout)
+            gattOpTimeoutRunnable = null
+            gattOpInFlight = false
+            // Retry next op shortly in case GATT was briefly busy (e.g. MTU negotiation)
+            mainHandler.postDelayed({
+                synchronized(gattQueueLock) {
+                    if (!gattOpInFlight) dispatchNextGattOpLocked()
+                }
+            }, 60L)
+        }
+    }
+
     private fun enableNotifications(gatt: BluetoothGatt, char: BluetoothGattCharacteristic) {
         gatt.setCharacteristicNotification(char, true)
         val descriptor = char.getDescriptor(CLIENT_CONFIG_DESCRIPTOR)
         if (descriptor != null) {
-            descriptor.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-            gatt.writeDescriptor(descriptor)
+            enqueueGattOp(GattOp.WriteDesc(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE))
         }
     }
 
-    private fun writeCharacteristicSafely(char: BluetoothGattCharacteristic, data: ByteArray): Boolean {
-        val gatt = bluetoothGatt ?: return false
-
-        val writeType = if ((char.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0) {
-            BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-        } else if ((char.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE) != 0) {
-            BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE
-        } else {
-            BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-        }
-
-        char.writeType = writeType
-        char.value = data
-        val success = gatt.writeCharacteristic(char)
-        return success
+    private fun writeCharacteristicSafely(
+        char: BluetoothGattCharacteristic,
+        data: ByteArray,
+        coalesceKey: String? = null
+    ): Boolean {
+        if (bluetoothGatt == null) return false
+        enqueueGattOp(GattOp.WriteChar(char, data, coalesceKey))
+        return true
     }
 
     /**
@@ -714,7 +845,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         packet[53] = heartbeatCounter.toByte()
 
         // Send exclusively to GENERAL_CHAR (0210)
-        writeCharacteristicSafely(gc, packet)
+        writeCharacteristicSafely(gc, packet, coalesceKey = "general_status")
 
         mainHandler.post {
             for (l in listeners) l.onHeartbeatTick(actualPct, batteryBars, heartbeatCounter)
@@ -913,38 +1044,37 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         packet48[47] = (sum48 and 0xFF).toByte()
 
         // Send 48-byte packet
-        writeCharacteristicSafely(char, packet48)
+        writeCharacteristicSafely(char, packet48, coalesceKey = "tbt_48")
 
         // =====================================================================
         // 2. Official 49-Byte CallFrame Frame
         //    Byte 8 contains (DistanceUnits.KM | (GpsStatus.ACTIVE << 2)) = 0x04 (GPS ACTIVE flag)!
+        //    Queued serially right after packet48 so Android BLE never drops it.
         // =====================================================================
-        mainHandler.postDelayed({
-            val packet49 = ByteArray(49)
-            packet49[0] = ((if (isPm) 0x80 else 0x00) or (unitBit shl 4) or 0x01).toByte()
-            packet49[1] = maneuverChar.code.toByte()
+        val packet49 = ByteArray(49)
+        packet49[0] = ((if (isPm) 0x80 else 0x00) or (unitBit shl 4) or 0x01).toByte()
+        packet49[1] = maneuverChar.code.toByte()
 
-            // Distance to maneuver (Uint16 Big-Endian)
-            packet49[2] = ((distanceMeters shr 8) and 0xFF).toByte()
-            packet49[3] = (distanceMeters and 0xFF).toByte()
+        // Distance to maneuver (Uint16 Big-Endian)
+        packet49[2] = ((distanceMeters shr 8) and 0xFF).toByte()
+        packet49[3] = (distanceMeters and 0xFF).toByte()
 
-            packet49[4] = 0x00.toByte()
-            packet49[5] = (exitNibble or (etaHrs and 0x0F)).toByte()
+        packet49[4] = 0x00.toByte()
+        packet49[5] = (exitNibble or (etaHrs and 0x0F)).toByte()
 
-            // ETA: etaMinutes (Uint16 Big-Endian)
-            packet49[6] = ((etaMinutes shr 8) and 0xFF).toByte()
-            packet49[7] = (etaMinutes and 0xFF).toByte()
+        // ETA: etaMinutes (Uint16 Big-Endian)
+        packet49[6] = ((etaMinutes shr 8) and 0xFF).toByte()
+        packet49[7] = (etaMinutes and 0xFF).toByte()
 
-            // Byte 8: (DistanceUnits.KM | (GpsStatus.ACTIVE << 2)) -> 0x04 = GPS ACTIVE!
-            packet49[8] = 0x04.toByte()
-            packet49[9] = 0x00.toByte()
+        // Byte 8: (DistanceUnits.KM | (GpsStatus.ACTIVE << 2)) -> 0x04 = GPS ACTIVE!
+        packet49[8] = 0x04.toByte()
+        packet49[9] = 0x00.toByte()
 
-            // Byte 10: Street length, Bytes 11..: Street ASCII
-            packet49[10] = cleanStreet.size.toByte()
-            System.arraycopy(cleanStreet, 0, packet49, 11, cleanStreet.size)
+        // Byte 10: Street length, Bytes 11..: Street ASCII
+        packet49[10] = cleanStreet.size.toByte()
+        System.arraycopy(cleanStreet, 0, packet49, 11, cleanStreet.size)
 
-            writeCharacteristicSafely(char, packet49)
-        }, 80)
+        writeCharacteristicSafely(char, packet49, coalesceKey = "tbt_49")
     }
 
     /**
@@ -960,13 +1090,11 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
 
         // 48-byte clear frame (packet[0] = 0x00 NAV OFF)
         val packet48 = ByteArray(48)
-        writeCharacteristicSafely(char, packet48)
+        writeCharacteristicSafely(char, packet48, coalesceKey = "tbt_48")
 
         // 49-byte clear frame
-        mainHandler.postDelayed({
-            val packet49 = ByteArray(49)
-            writeCharacteristicSafely(char, packet49)
-        }, 80)
+        val packet49 = ByteArray(49)
+        writeCharacteristicSafely(char, packet49, coalesceKey = "tbt_49")
 
         Log.i(TAG, "Sent Nav OFF clear frames on 0110 to return cluster to normal speedometer")
     }
