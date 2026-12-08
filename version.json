@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "1.3.8",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.8/n160.apk",
-  "releaseNotes": "N160 UGP v1.3.8: Serialized BLE GATT write queue to fix Google Maps NAV OFF, fixed turn maneuver sign codes across all signs, added Liquid Glass bottom navigation animation, and simplified the connection header."
+  "versionCode": 13,
+  "versionName": "1.3.9",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.9/n160.apk",
+  "releaseNotes": "N160 UGP v1.3.9: Refined Liquid Glass bottom navigation capsule and specular lens animation, plus Google Maps NAV OFF fix, maneuver sign fixes, and simplified connection header."
 }
