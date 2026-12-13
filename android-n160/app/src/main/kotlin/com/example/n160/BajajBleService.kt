@@ -7,6 +7,9 @@ import android.content.*
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.BitmapFactory
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.net.Uri
 import android.os.*
 import android.provider.ContactsContract
@@ -40,6 +43,20 @@ class BajajBleService : Service() {
     private var phoneStateReceiver: BroadcastReceiver? = null
     var currentBatteryPct: Int = 85
         private set
+
+    interface TripMetricsListener {
+        fun onLiveTripMetrics(isActive: Boolean, distMeters: Double, currentSpeedKmh: Float, topSpeedKmh: Float, elapsedSec: Long)
+        fun onGpsLocationUpdate(lat: Double, lng: Double, speedKmh: Float, accuracy: Float)
+    }
+
+    var tripListener: TripMetricsListener? = null
+    private var locationManager: LocationManager? = null
+    private var tripLocationListener: LocationListener? = null
+    private var tripActive = false
+    private var tripStartTimeMs = 0L
+    private var tripDistanceMeters = 0.0
+    private var tripTopSpeedKmh = 0f
+    private var lastTripLocation: Location? = null
 
     inner class LocalBinder : Binder() {
         fun getService(): BajajBleService = this@BajajBleService
@@ -145,6 +162,80 @@ class BajajBleService : Service() {
         }
     }
 
+    fun startTrip() {
+        if (tripActive) return
+        val hasFine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!hasFine && !hasCoarse) {
+            Log.w(TAG, "Cannot start native GPS trip: Location permission not granted")
+            return
+        }
+        tripActive = true
+        tripStartTimeMs = System.currentTimeMillis()
+        tripDistanceMeters = 0.0
+        tripTopSpeedKmh = 0f
+        lastTripLocation = null
+
+        val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
+        locationManager = lm
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                if (!tripActive) return
+                if (location.hasAccuracy() && location.accuracy > 45f) return
+
+                var speedKmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
+                val prev = lastTripLocation
+                if (prev != null) {
+                    val deltaMeters = prev.distanceTo(location).toDouble()
+                    val dtSec = ((location.time - prev.time).coerceAtLeast(1L)) / 1000.0
+                    val impliedKmh = ((deltaMeters / dtSec) * 3.6).toFloat()
+                    if (deltaMeters >= 1.5 && impliedKmh <= 220f) {
+                        tripDistanceMeters += deltaMeters
+                        if (speedKmh <= 0.5f && dtSec > 0.2) {
+                            speedKmh = impliedKmh
+                        }
+                    }
+                }
+                lastTripLocation = location
+                if (speedKmh > tripTopSpeedKmh && speedKmh <= 220f) {
+                    tripTopSpeedKmh = speedKmh
+                }
+                val elapsedSec = ((System.currentTimeMillis() - tripStartTimeMs) / 1000L).coerceAtLeast(0L)
+                tripListener?.onGpsLocationUpdate(location.latitude, location.longitude, speedKmh, location.accuracy)
+                tripListener?.onLiveTripMetrics(true, tripDistanceMeters, speedKmh, tripTopSpeedKmh, elapsedSec)
+            }
+
+            override fun onProviderDisabled(provider: String) {}
+            override fun onProviderEnabled(provider: String) {}
+        }
+        tripLocationListener = listener
+
+        try {
+            if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 2f, listener, Looper.getMainLooper())
+            }
+            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 5f, listener, Looper.getMainLooper())
+            }
+            Log.i(TAG, "Native background GPS trip logger started")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to request location updates", e)
+        }
+    }
+
+    fun stopTrip() {
+        if (!tripActive) return
+        tripActive = false
+        try {
+            tripLocationListener?.let { locationManager?.removeUpdates(it) }
+        } catch (e: Exception) {
+            Log.w(TAG, "Error removing location updates: ${e.message}")
+        }
+        tripLocationListener = null
+        lastTripLocation = null
+        Log.i(TAG, "Native background GPS trip logger stopped (dist=${tripDistanceMeters}m, top=${tripTopSpeedKmh}km/h)")
+    }
+
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val manager = getSystemService(NotificationManager::class.java)
@@ -248,6 +339,7 @@ class BajajBleService : Service() {
         } catch (e: Exception) {
             Log.e(TAG, "Error unregistering phone state receiver", e)
         }
+        stopTrip()
         try {
             if (wakeLock?.isHeld == true) {
                 wakeLock?.release()

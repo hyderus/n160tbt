@@ -47,11 +47,11 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
             private set
 
         @Volatile
-        var lastEtaMinutes = 15
+        var lastEtaMinutes = 0
             private set
 
         interface GmapsListener {
-            fun onGmapsNavUpdate(maneuver: Char, distanceMeters: Int, street: String, roundaboutExit: Int, fullText: String, totalDistanceMeters: Int = 0, etaMinutes: Int = 15)
+            fun onGmapsNavUpdate(maneuver: Char, distanceMeters: Int, street: String, roundaboutExit: Int, fullText: String, totalDistanceMeters: Int = 0, etaMinutes: Int = 0)
             fun onGmapsNavEnded()
         }
 
@@ -321,10 +321,10 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
 
         // 2. Navigation action check
         val hasNavAction = lower.contains("exit navigation") || lower.contains("exit") ||
-                           lower.contains("route preview") || lower.contains("প্রস্থান") ||
+                           lower.contains("route preview") ||
                            lower.contains("re-center") || lower.contains("recenter")
 
-        // 3. Directional and distance cues (English + Bengali)
+        // 3. Directional and distance cues
         val hasNavKeywords = lower.contains("turn") || lower.contains("exit") ||
                 lower.contains("roundabout") || lower.contains("rotary") ||
                 lower.contains("u-turn") || lower.contains("uturn") ||
@@ -334,14 +334,7 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
                 lower.contains("merge") || lower.contains("ramp") ||
                 lower.contains("fork") || lower.contains("destination") ||
                 lower.contains("arrived") || lower.contains("min") ||
-                lower.contains("km") || lower.contains("m") ||
-                // Bengali keywords
-                lower.contains("বামে") || lower.contains("ডানে") ||
-                lower.contains("সোজা") || lower.contains("চলুন") ||
-                lower.contains("মোড়") || lower.contains("ঘুরুন") ||
-                lower.contains("গন্তব্য") || lower.contains("পৌঁছে") ||
-                lower.contains("কিমি") || lower.contains("মিটার") ||
-                lower.contains("মিনিট") || lower.contains("বরাবর")
+                lower.contains("km") || lower.contains("m")
 
         val isOngoing = (n.flags and Notification.FLAG_ONGOING_EVENT) != 0 ||
                         (n.flags and Notification.FLAG_FOREGROUND_SERVICE) != 0
@@ -351,73 +344,111 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
                (n.category == "navigation")
     }
 
-    private fun normalizeNumerals(input: String): String {
-        val bengali = charArrayOf('০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯')
-        var s = input
-        for (i in 0..9) {
-            s = s.replace(bengali[i], ('0'.code + i).toChar())
+    private fun normalizeSpaces(input: String): String {
+        return input
+            .replace('\u00A0', ' ')
+            .replace('\u202F', ' ')
+            .replace('\u2009', ' ')
+    }
+
+    private fun parseDistanceToMeters(numStr: String, unitRaw: String): Int? {
+        val num = numStr.replace(',', '.').toDoubleOrNull() ?: return null
+        val unit = unitRaw.lowercase()
+        return when {
+            unit.startsWith("k") -> (num * 1000).toInt()
+            unit.startsWith("mi") -> (num * 1609.34).toInt()
+            unit.startsWith("ft") || unit.startsWith("feet") -> (num * 0.3048).toInt()
+            unit in listOf("m", "meter", "metre", "meters", "metres") -> num.toInt()
+            else -> num.toInt()
         }
-        return s
     }
 
     private fun parseAndDispatch(title: String, text: String, subText: String, ticker: String, combinedRaw: String) {
-        val combined = normalizeNumerals(combinedRaw)
-        val normTitle = normalizeNumerals(title)
-        val normText = normalizeNumerals(text)
-        val normSubText = normalizeNumerals(subText)
+        val combined = normalizeSpaces(combinedRaw)
+        val normTitle = normalizeSpaces(title)
+        val normText = normalizeSpaces(text)
+        val normSubText = normalizeSpaces(subText)
 
-        // 1. Parse Distance to next maneuver in meters (from title or text first)
-        var distMeters = 100
-        val distSource = if (normTitle.isNotEmpty() || normText.isNotEmpty()) "$normTitle | $normText" else combined
-        val distMatcher = Pattern.compile(
-            "(\\d+(?:[.,]\\d+)?)\\s*(km|k\\.m\\.|m|meter|metre|ft|feet|mi|mile|কিমি|মিটার|মি\\.)\\b",
+        // 1. Parse Distance to next maneuver in meters (from title or text first, then combined)
+        var distMeters = if (lastDistanceMeters > 0) lastDistanceMeters else 0
+        val distRegex = Pattern.compile(
+            "(\\d+(?:[.,]\\d+)?)\\s*(km|k\\.m\\.|m|meters?|metres?|ft|feet|miles?|mi)(?=\\s|$|[•|,)])",
             Pattern.CASE_INSENSITIVE
-        ).matcher(distSource)
-
+        )
+        val distSource = if (normTitle.isNotEmpty() || normText.isNotEmpty()) "$normTitle | $normText" else combined
+        val distMatcher = distRegex.matcher(distSource)
         if (distMatcher.find()) {
-            val numStr = distMatcher.group(1)?.replace(',', '.') ?: "100"
-            val num = numStr.toDoubleOrNull() ?: 100.0
-            val unit = distMatcher.group(2)?.lowercase() ?: "m"
-            distMeters = when {
-                unit.startsWith("k") || unit.contains("কিমি") -> (num * 1000).toInt()
-                unit in listOf("m", "meter", "metre") || unit.contains("মিটার") || unit.contains("মি") -> num.toInt()
-                unit.startsWith("ft") || unit.startsWith("feet") -> (num * 0.3048).toInt()
-                unit.startsWith("mi") -> (num * 1609.34).toInt()
-                else -> num.toInt()
+            parseDistanceToMeters(distMatcher.group(1) ?: "", distMatcher.group(2) ?: "m")?.let {
+                distMeters = it
             }
-        } else if (lastDistanceMeters > 0) {
-            distMeters = lastDistanceMeters
-        }
-
-        // 2. Parse Total Distance (ETD) & ETA minutes from subText (e.g. "14 km • 25 min • 10:45 AM")
-        var totalDistMeters = distMeters
-        var etaMinutes = 15
-
-        if (normSubText.isNotEmpty() || combined.isNotEmpty()) {
-            val searchTarget = if (normSubText.isNotEmpty()) normSubText else combined
-            val totalMatcher = Pattern.compile(
-                "(\\d+(?:[.,]\\d+)?)\\s*(km|k\\.m\\.|mi|mile|কিমি)\\b",
-                Pattern.CASE_INSENSITIVE
-            ).matcher(searchTarget)
-            if (totalMatcher.find()) {
-                val numStr = totalMatcher.group(1)?.replace(',', '.') ?: ""
-                val num = numStr.toDoubleOrNull()
-                if (num != null) {
-                    val unit = totalMatcher.group(2)?.lowercase() ?: "km"
-                    totalDistMeters = when {
-                        unit.startsWith("k") || unit.contains("কিমি") -> (num * 1000).toInt()
-                        unit.startsWith("mi") -> (num * 1609.34).toInt()
-                        else -> num.toInt()
-                    }
+        } else if (distSource !== combined) {
+            val fallbackMatcher = distRegex.matcher(combined)
+            if (fallbackMatcher.find()) {
+                parseDistanceToMeters(fallbackMatcher.group(1) ?: "", fallbackMatcher.group(2) ?: "m")?.let {
+                    distMeters = it
                 }
             }
+        }
 
-            val etaMatcher = Pattern.compile("(?:(\\d+)\\s*(?:hr|hour|h|ঘণ্টা)\\s*)?(\\d+)\\s*(?:min|m|মিনিট)\\b", Pattern.CASE_INSENSITIVE).matcher(searchTarget)
-            if (etaMatcher.find()) {
-                val hrs = etaMatcher.group(1)?.toIntOrNull() ?: 0
-                val mins = etaMatcher.group(2)?.toIntOrNull() ?: 15
-                etaMinutes = hrs * 60 + mins
+        // 2. Parse Total Distance (ETD) & ETA minutes: check subText first, then fall back to combined
+        var totalDistMeters = if (lastTotalDistanceMeters > 0) lastTotalDistanceMeters else distMeters
+        var etaMinutes = if (lastEtaMinutes > 0) lastEtaMinutes else 0
+
+        val totalRegex = Pattern.compile(
+            "(\\d+(?:[.,]\\d+)?)\\s*(km|k\\.m\\.|miles?|mi|m|meters?|metres?|ft|feet)(?=\\s|$|[•|,)])",
+            Pattern.CASE_INSENSITIVE
+        )
+        var foundTotal = false
+        if (normSubText.isNotEmpty()) {
+            val mSub = totalRegex.matcher(normSubText)
+            if (mSub.find()) {
+                parseDistanceToMeters(mSub.group(1) ?: "", mSub.group(2) ?: "km")?.let {
+                    totalDistMeters = it
+                    foundTotal = true
+                }
             }
+        }
+        if (!foundTotal && combined.isNotEmpty()) {
+            // In combined text, Google Maps puts summary ETD after the turn cue, so take the last distance match
+            val mComb = totalRegex.matcher(combined)
+            var lastMatchMeters: Int? = null
+            while (mComb.find()) {
+                parseDistanceToMeters(mComb.group(1) ?: "", mComb.group(2) ?: "km")?.let {
+                    lastMatchMeters = it
+                }
+            }
+            totalDistMeters = lastMatchMeters ?: distMeters
+        }
+
+        val etaHrMinRegex = Pattern.compile(
+            "(?:(\\d+)\\s*(?:hrs?|hours?|h)[,\\s]*)?(\\d+)\\s*(?:mins?|minutes?)(?=\\s|$|[•|,)])",
+            Pattern.CASE_INSENSITIVE
+        )
+        val etaHrOnlyRegex = Pattern.compile(
+            "(\\d+)\\s*(?:hrs?|hours?)(?=\\s|$|[•|,)])",
+            Pattern.CASE_INSENSITIVE
+        )
+        var foundEta = false
+        for (target in listOf(normSubText, combined)) {
+            if (target.isEmpty()) continue
+            val mEta = etaHrMinRegex.matcher(target)
+            if (mEta.find()) {
+                val hrs = mEta.group(1)?.toIntOrNull() ?: 0
+                val mins = mEta.group(2)?.toIntOrNull() ?: 0
+                etaMinutes = hrs * 60 + mins
+                foundEta = true
+                break
+            }
+            val mHr = etaHrOnlyRegex.matcher(target)
+            if (mHr.find()) {
+                val hrs = mHr.group(1)?.toIntOrNull() ?: 0
+                etaMinutes = hrs * 60
+                foundEta = true
+                break
+            }
+        }
+        if (!foundEta && etaMinutes <= 0) {
+            etaMinutes = 1
         }
 
         // 3. Parse Roundabout Exit (1..8)
@@ -433,36 +464,36 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
         // 4. Parse Maneuver Character
         val cLower = combined.lowercase()
         val maneuverChar: Char = when {
-            cLower.contains("u-turn") || cLower.contains("uturn") || cLower.contains("u turn") || cLower.contains("ইউ-টার্ন") || cLower.contains("ইউটার্ন") -> {
-                if (cLower.contains("left") || cLower.contains("বাম")) 'O' else 'P' // O: U-Turn Left, P: U-Turn Right
+            cLower.contains("u-turn") || cLower.contains("uturn") || cLower.contains("u turn") -> {
+                if (cLower.contains("left")) 'O' else 'P' // O: U-Turn Left, P: U-Turn Right
             }
-            cLower.contains("roundabout") || cLower.contains("rotary") || cLower.contains("traffic circle") || cLower.contains("গোলচত্বর") -> {
+            cLower.contains("roundabout") || cLower.contains("rotary") || cLower.contains("traffic circle") -> {
                 if (roundaboutExit == 0) roundaboutExit = 1
-                if (cLower.contains("left") || cLower.contains("বাম")) 'N' else 'U' // N: Roundabout Left, U: Roundabout Right
+                if (cLower.contains("left")) 'N' else 'U' // N: Roundabout Left, U: Roundabout Right
             }
-            cLower.contains("sharp left") || cLower.contains("hard left") || cLower.contains("তীব্র বাম") || cLower.contains("শার্প বাম") -> 'E'
-            cLower.contains("sharp right") || cLower.contains("hard right") || cLower.contains("তীব্র ডান") || cLower.contains("শার্প ডান") -> 'F'
-            cLower.contains("slight left") || cLower.contains("bear left") || cLower.contains("veer left") || cLower.contains("হালকা বাম") -> 'C'
-            cLower.contains("slight right") || cLower.contains("bear right") || cLower.contains("veer right") || cLower.contains("হালকা ডান") -> 'D'
-            cLower.contains("turn left") || cLower.contains("take the left") || cLower.contains("বামে মোড়") || cLower.contains("বাম দিকে") -> 'I'
-            cLower.contains("turn right") || cLower.contains("take the right") || cLower.contains("ডানে মোড়") || cLower.contains("ডান দিকে") -> 'J'
-            cLower.contains("keep left") || cLower.contains("stay left") || cLower.contains("বামে থাকুন") -> 'Z'
-            cLower.contains("keep right") || cLower.contains("stay right") || cLower.contains("ডানে থাকুন") -> 'X'
+            cLower.contains("sharp left") || cLower.contains("hard left") -> 'E'
+            cLower.contains("sharp right") || cLower.contains("hard right") -> 'F'
+            cLower.contains("slight left") || cLower.contains("bear left") || cLower.contains("veer left") -> 'C'
+            cLower.contains("slight right") || cLower.contains("bear right") || cLower.contains("veer right") -> 'D'
+            cLower.contains("turn left") || cLower.contains("take the left") -> 'I'
+            cLower.contains("turn right") || cLower.contains("take the right") -> 'J'
+            cLower.contains("keep left") || cLower.contains("stay left") -> 'Z'
+            cLower.contains("keep right") || cLower.contains("stay right") -> 'X'
             cLower.contains("fork left") -> 'Q'
             cLower.contains("fork right") -> 'R'
             cLower.contains("ramp left") -> 'K'
             cLower.contains("ramp right") || cLower.contains("take the ramp") -> 'L'
-            cLower.contains("merge") || cLower.contains("যুক্ত") -> 'V'
-            cLower.contains("arrived") || cLower.contains("destination") || cLower.contains("reached") || cLower.contains("গন্তব্য") || cLower.contains("পৌঁছে") -> 'H'
-            cLower.contains("straight") || cLower.contains("continue") || cLower.contains("head") || cLower.contains("সোজা") || cLower.contains("চলুন") -> 'G'
+            cLower.contains("merge") -> 'V'
+            cLower.contains("arrived") || cLower.contains("destination") || cLower.contains("reached") -> 'H'
+            cLower.contains("straight") || cLower.contains("continue") || cLower.contains("head") -> 'G'
             else -> {
-                if (cLower.contains("left") || cLower.contains("বাম")) 'I' else if (cLower.contains("right") || cLower.contains("ডান")) 'J' else 'G'
+                if (cLower.contains("left")) 'I' else if (cLower.contains("right")) 'J' else 'G'
             }
         }
 
         // 5. Parse Road / Street Name
         var street = ""
-        val streetMatcher1 = Pattern.compile("(?:onto|towards?|বরাবর)\\s+([^•|\\n]+)", Pattern.CASE_INSENSITIVE).matcher(combined)
+        val streetMatcher1 = Pattern.compile("(?:onto|towards?)\\s+([^•|\\n]+)", Pattern.CASE_INSENSITIVE).matcher(combined)
         if (streetMatcher1.find()) {
             val cand = cleanStreetCandidate(streetMatcher1.group(1) ?: "")
             if (!isManeuverPhrase(cand)) street = cand
@@ -521,7 +552,7 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
     }
 
     private fun cleanStreetCandidate(raw: String): String {
-        return raw.replace(Regex("\\d+(?:[.,]\\d+)?\\s*(km|k\\.m\\.|m|meter|metre|ft|feet|mi|mile|কিমি|মিটার|মি\\.)\\b", RegexOption.IGNORE_CASE), "")
+        return raw.replace(Regex("\\d+(?:[.,]\\d+)?\\s*(km|k\\.m\\.|m|meter|metre|ft|feet|mi|mile)\\b", RegexOption.IGNORE_CASE), "")
             .replace(Regex("^[•|\\-–—\\s]+"), "")
             .replace(Regex("[•|\\-–—\\s]+$"), "")
             .replace(Regex("\\s+"), " ")
@@ -533,7 +564,7 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
         return listOf(
             "turn", "fork", "ramp", "exit", "roundabout", "merge", "u-turn", "uturn",
             "the right", "the left", "destination", "arrived", "continue", "straight",
-            "min", "remaining", "eta", "মোড়", "ঘুরুন", "চলুন", "সোজা", "গন্তব্য", "পৌঁছে"
+            "min", "remaining", "eta"
         ).any { sl.contains(it) }
     }
 }

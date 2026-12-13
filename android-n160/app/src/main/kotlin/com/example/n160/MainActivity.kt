@@ -33,7 +33,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 
-class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMapsNotificationListener.Companion.GmapsListener {
+class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMapsNotificationListener.Companion.GmapsListener, BajajBleService.TripMetricsListener {
 
     companion object {
         private const val TAG = "MainActivity"
@@ -117,6 +117,7 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
                 bleManager.removeListener(this@MainActivity)
                 bleManager = svc.bleManager
                 bleManager.addListener(this@MainActivity)
+                svc.tripListener = this@MainActivity
 
                 // Sync current state if already connected
                 if (bleManager.isConnected) {
@@ -340,6 +341,23 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         if (::updateManager.isInitialized) {
             updateManager.checkPendingInstallOnResume()
         }
+        webView.post { webView.evaluateJavascript("if (window.checkTripLocationStatus) { window.checkTripLocationStatus(); }", null) }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == PERMISSION_REQUEST_CODE) {
+            val fineGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            val coarseGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (!fineGranted && !coarseGranted) {
+                Toast.makeText(
+                    this,
+                    "Location permission is disabled — trip distance, top speed & avg speed may not record properly.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+            webView.post { webView.evaluateJavascript("if (window.checkTripLocationStatus) { window.checkTripLocationStatus(); }", null) }
+        }
     }
 
     override fun onDestroy() {
@@ -482,6 +500,18 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         webView.post { webView.evaluateJavascript(js, null) }
     }
 
+    // --- BajajBleService.TripMetricsListener ---
+
+    override fun onLiveTripMetrics(isActive: Boolean, distMeters: Double, currentSpeedKmh: Float, topSpeedKmh: Float, elapsedSec: Long) {
+        val js = "if (window.onLiveTripMetrics) { window.onLiveTripMetrics($isActive, $distMeters, $currentSpeedKmh, $topSpeedKmh, $elapsedSec); }"
+        webView.post { webView.evaluateJavascript(js, null) }
+    }
+
+    override fun onGpsLocationUpdate(lat: Double, lng: Double, speedKmh: Float, accuracy: Float) {
+        val js = "if (window.onGpsLocationUpdate) { window.onGpsLocationUpdate($lat, $lng, $speedKmh, $accuracy); }"
+        webView.post { webView.evaluateJavascript(js, null) }
+    }
+
     // --- JavaScript Interface for UI Interactions ---
 
     inner class WebAppInterface {
@@ -603,6 +633,98 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         @JavascriptInterface
         fun sendPhoneStatus(batteryPct: Int, signalLevel: Int) {
             bleManager.sendPhoneStatus(batteryPct, signalLevel)
+        }
+
+        @JavascriptInterface
+        fun startTrip() {
+            runOnUiThread {
+                if (!hasLocationPermission()) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Location permission is off — trip distance & speed may not record properly.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    requestLocationPermission()
+                }
+                BajajBleService.instance?.startTrip()
+            }
+        }
+
+        @JavascriptInterface
+        fun stopTrip() {
+            runOnUiThread { BajajBleService.instance?.stopTrip() }
+        }
+
+        @JavascriptInterface
+        fun hasLocationPermission(): Boolean {
+            return ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                   ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        }
+
+        @JavascriptInterface
+        fun isLocationEnabled(): Boolean {
+            val lm = getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager ?: return false
+            return try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    lm.isLocationEnabled
+                } else {
+                    lm.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) ||
+                    lm.isProviderEnabled(android.location.LocationManager.NETWORK_PROVIDER)
+                }
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun requestLocationPermission() {
+            runOnUiThread {
+                if (!hasLocationPermission()) {
+                    ActivityCompat.requestPermissions(
+                        this@MainActivity,
+                        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                        PERMISSION_REQUEST_CODE
+                    )
+                } else if (!isLocationEnabled()) {
+                    openLocationSettings()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openLocationSettings() {
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
+        fun saveTripLog(tripJson: String) {
+            try {
+                val prefs = getSharedPreferences("n160_trips", Context.MODE_PRIVATE)
+                val arr = org.json.JSONArray(prefs.getString("trips", "[]"))
+                val newObj = org.json.JSONObject(tripJson)
+                val updated = org.json.JSONArray()
+                updated.put(newObj)
+                for (i in 0 until minOf(arr.length(), 99)) {
+                    updated.put(arr.get(i))
+                }
+                prefs.edit().putString("trips", updated.toString()).apply()
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed saving native trip log: ${e.message}")
+            }
+        }
+
+        @JavascriptInterface
+        fun getNativeTrips(): String {
+            return getSharedPreferences("n160_trips", Context.MODE_PRIVATE).getString("trips", "[]") ?: "[]"
+        }
+
+        @JavascriptInterface
+        fun clearNativeTrips() {
+            getSharedPreferences("n160_trips", Context.MODE_PRIVATE).edit().remove("trips").apply()
         }
 
         @JavascriptInterface
