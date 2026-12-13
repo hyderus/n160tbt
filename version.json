@@ -1,6 +1,6 @@
 {
-  "versionCode": 21,
-  "versionName": "1.3.17",
-  "apkUrl": "https://github.com/hyderus/n160tbt/raw/main/n160.apk",
-  "releaseNotes": "N160 UGP v1.3.17: Native background GPS ride tracker with location permission warning, fixed Google Maps ETD/ETA parsing (English-only), and cleaner Cluster/Trips/CT status headers."
+  "versionCode": 22,
+  "versionName": "1.3.18",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.18/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.18: Renamed app to Cluster Companion and dynamically display only the connected Pulsar Bluetooth name in the Cluster Link header."
 }
