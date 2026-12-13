@@ -49,32 +49,36 @@ A dedicated, modern Android app for the **Bajaj Pulsar N160 USD (Dual Channel AB
 ## 🛠 Project Structure
 
 ```
-├── n160.apk                 # Compiled Android Application Package
-├── android-n160/            # Android Studio Kotlin project
-├── ios-n160/                # Swift iOS native project (CoreBluetooth, WKWebView, VisionKit)
-│   ├── N160/
-│   │   ├── ViewController.swift   # BLE GATT 0x1000, CoreLocation & WebKit Bridge
-│   │   ├── Info.plist             # iOS permissions & background BLE modes
-│   │   └── www/                   # Embedded responsive dashboard HTML/JS
-│   └── project.yml          # XcodeGen automated project configuration
-├── .github/workflows/       # Automated cloud compilation for iOS (.ipa)
+├── n160.apk                       # Signed Android Release APK (v1.3.17)
+├── version.json                   # OTA update manifest checked by AppUpdateManager
+├── index.html                     # Responsive Liquid Glass dashboard web view
+├── n160.html                      # Synced dashboard copy
+├── tailwind.css                   # Pre-compiled offline Tailwind CSS
+├── lucide.min.js                  # Bundled offline Lucide icon library
+├── README.md
+├── .github/workflows/
+│   └── build-ios.yml              # Automated cloud compilation for iOS (.ipa)
+├── android-n160/                  # Android Studio Kotlin project
 │   ├── app/
 │   │   ├── src/main/
 │   │   │   ├── AndroidManifest.xml
-│   │   │   ├── assets/       # Embedded responsive dashboard HTML, offline tailwind.css & lucide.min.js
-│   │   │   ├── kotlin/       # Native BLE, GPS, OTA Update, A11y & Service implementations
-│   │   │   │   └── com/example/n160/
-│   │   │   │       ├── MainActivity.kt
-│   │   │   │       ├── BajajBleManager.kt
-│   │   │       │       ├── BajajBleService.kt
-│   │   │   │       ├── AppUpdateManager.kt
-│   │   │   │       ├── GoogleMapsNotificationListener.kt
-│   │   │   │       └── MapSearchAccessibilityService.kt
-│   │   │   └── res/          # Mipmap densities, drawables & configs
+│   │   │   ├── assets/            # index.html, tailwind.css, lucide.min.js, images
+│   │   │   ├── kotlin/com/example/n160/
+│   │   │   │   ├── MainActivity.kt
+│   │   │   │   ├── BajajBleManager.kt
+│   │   │   │   ├── BajajBleService.kt
+│   │   │   │   ├── AppUpdateManager.kt
+│   │   │   │   ├── GoogleMapsNotificationListener.kt
+│   │   │   │   └── MapSearchAccessibilityService.kt
+│   │   │   └── res/               # Mipmap densities, drawables & XML configs
 │   │   └── build.gradle.kts
 │   └── gradlew.bat
-├── index.html               # Responsive dashboard web view
-└── README.md
+└── ios-n160/                      # Swift iOS native project (CoreBluetooth, WKWebView)
+    ├── N160/
+    │   ├── ViewController.swift   # BLE GATT 0x1000, CoreLocation & WebKit Bridge
+    │   ├── Info.plist             # iOS permissions & background BLE modes
+    │   └── www/                   # Embedded index.html, tailwind.css, lucide.min.js
+    └── project.yml                # XcodeGen automated project configuration
 ```
 
 ---
