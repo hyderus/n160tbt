@@ -342,6 +342,15 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
             updateManager.checkPendingInstallOnResume()
         }
         webView.post { webView.evaluateJavascript("if (window.checkTripLocationStatus) { window.checkTripLocationStatus(); }", null) }
+        BajajBleService.instance?.let { svc ->
+            val snap = svc.getLiveTripSnapshotJson()
+            webView.post {
+                webView.evaluateJavascript(
+                    "try { var s = $snap; if (s.isActive && window.onLiveTripMetrics) { window.onLiveTripMetrics(true, s.distMeters, s.currentSpeedKmh, s.topSpeedKmh, s.elapsedSec); } } catch(e){}",
+                    null
+                )
+            }
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
@@ -653,6 +662,11 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         @JavascriptInterface
         fun stopTrip() {
             runOnUiThread { BajajBleService.instance?.stopTrip() }
+        }
+
+        @JavascriptInterface
+        fun stopTripAndGetMetrics(): String {
+            return BajajBleService.instance?.stopTrip() ?: "{}"
         }
 
         @JavascriptInterface

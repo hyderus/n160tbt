@@ -56,6 +56,7 @@ class BajajBleService : Service() {
     private var tripStartTimeMs = 0L
     private var tripDistanceMeters = 0.0
     private var tripTopSpeedKmh = 0f
+    private var tripLastSpeedKmh = 0f
     private var lastTripLocation: Location? = null
 
     inner class LocalBinder : Binder() {
@@ -174,14 +175,18 @@ class BajajBleService : Service() {
         tripStartTimeMs = System.currentTimeMillis()
         tripDistanceMeters = 0.0
         tripTopSpeedKmh = 0f
+        tripLastSpeedKmh = 0f
         lastTripLocation = null
+
+        // Upgrade foreground service to include LOCATION type on Android 10+/14+ so GPS is never throttled in background
+        startInForeground("Cluster Companion", if (bleManager.isConnected) "Ride active • ${bleManager.connectedName}" else "GPS Ride Tracker active")
 
         val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
         locationManager = lm
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
                 if (!tripActive) return
-                if (location.hasAccuracy() && location.accuracy > 45f) return
+                if (location.hasAccuracy() && location.accuracy > 100f) return
 
                 var speedKmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
                 val prev = lastTripLocation
@@ -189,19 +194,22 @@ class BajajBleService : Service() {
                     val deltaMeters = prev.distanceTo(location).toDouble()
                     val dtSec = ((location.time - prev.time).coerceAtLeast(1L)) / 1000.0
                     val impliedKmh = ((deltaMeters / dtSec) * 3.6).toFloat()
-                    if (deltaMeters >= 1.5 && impliedKmh <= 220f) {
+                    if (deltaMeters >= 1.5 && impliedKmh <= 250f) {
                         tripDistanceMeters += deltaMeters
+                        lastTripLocation = location
                         if (speedKmh <= 0.5f && dtSec > 0.2) {
                             speedKmh = impliedKmh
                         }
                     }
+                } else {
+                    lastTripLocation = location
                 }
-                lastTripLocation = location
-                if (speedKmh > tripTopSpeedKmh && speedKmh <= 220f) {
+                if (speedKmh > 250f || speedKmh < 0f || speedKmh.isNaN()) speedKmh = 0f
+                tripLastSpeedKmh = speedKmh
+                if (speedKmh > tripTopSpeedKmh) {
                     tripTopSpeedKmh = speedKmh
                 }
                 val elapsedSec = ((System.currentTimeMillis() - tripStartTimeMs) / 1000L).coerceAtLeast(0L)
-                tripListener?.onGpsLocationUpdate(location.latitude, location.longitude, speedKmh, location.accuracy)
                 tripListener?.onLiveTripMetrics(true, tripDistanceMeters, speedKmh, tripTopSpeedKmh, elapsedSec)
             }
 
@@ -212,10 +220,9 @@ class BajajBleService : Service() {
 
         try {
             if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 2f, listener, Looper.getMainLooper())
-            }
-            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 5f, listener, Looper.getMainLooper())
+                lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, listener, Looper.getMainLooper())
+            } else if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 0f, listener, Looper.getMainLooper())
             }
             Log.i(TAG, "Native background GPS trip logger started")
         } catch (e: Exception) {
@@ -223,8 +230,15 @@ class BajajBleService : Service() {
         }
     }
 
-    fun stopTrip() {
-        if (!tripActive) return
+    fun getLiveTripSnapshotJson(): String {
+        val elapsedSec = if (tripStartTimeMs > 0L) ((System.currentTimeMillis() - tripStartTimeMs) / 1000L).coerceAtLeast(0L) else 0L
+        return "{\"isActive\":$tripActive,\"distMeters\":$tripDistanceMeters,\"currentSpeedKmh\":$tripLastSpeedKmh,\"topSpeedKmh\":$tripTopSpeedKmh,\"elapsedSec\":$elapsedSec}"
+    }
+
+    fun stopTrip(): String {
+        val elapsedSec = if (tripStartTimeMs > 0L) ((System.currentTimeMillis() - tripStartTimeMs) / 1000L).coerceAtLeast(0L) else 0L
+        val summary = "{\"distMeters\":$tripDistanceMeters,\"topSpeedKmh\":$tripTopSpeedKmh,\"elapsedSec\":$elapsedSec}"
+        if (!tripActive) return summary
         tripActive = false
         try {
             tripLocationListener?.let { locationManager?.removeUpdates(it) }
@@ -233,7 +247,9 @@ class BajajBleService : Service() {
         }
         tripLocationListener = null
         lastTripLocation = null
+        startInForeground("Cluster Companion", if (bleManager.isConnected) "Connected to ${bleManager.connectedName}" else "Service active")
         Log.i(TAG, "Native background GPS trip logger stopped (dist=${tripDistanceMeters}m, top=${tripTopSpeedKmh}km/h)")
+        return summary
     }
 
     private fun createNotificationChannel() {
@@ -280,10 +296,17 @@ class BajajBleService : Service() {
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val hasLoc = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                         ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            val svcType = if (hasLoc && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            } else {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+            }
             startForeground(
                 NOTIFICATION_ID,
                 notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+                svcType
             )
         } else {
             startForeground(NOTIFICATION_ID, notification)
