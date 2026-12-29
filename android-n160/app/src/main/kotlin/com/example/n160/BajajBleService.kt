@@ -563,6 +563,14 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
         return "{\"avgMileage\":$avgMileage,\"fuelPrice\":$fuelPrice,\"fuelType\":\"$fuelType\",\"virtualOdoKm\":$odo,\"distSinceFullKm\":$sinceFull,\"chainLastOdo\":$chainLast,\"oilLastOdo\":$oilLast,\"filterLastOdo\":$filterLast,\"fuelLogs\":$fuelLogs}"
     }
 
+    fun setBikeSettings(fuelPrice: Double, avgMileage: Double, autoCalibrate: Boolean) {
+        getPrefs().edit()
+            .putFloat("fuel_price", fuelPrice.coerceAtLeast(1.0).toFloat())
+            .putFloat("avg_mileage", avgMileage.coerceIn(5.0, 120.0).toFloat())
+            .putBoolean("auto_calibrate", autoCalibrate)
+            .apply()
+    }
+
     fun setVirtualOdometer(odoKm: Double) {
         val prefs = getPrefs()
         val oldOdo = prefs.getFloat("virtual_odo_km", -1f)
@@ -601,9 +609,12 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
         }
 
         var tankMileage = 0.0
+        val autoCalibrate = prefs.getBoolean("auto_calibrate", true)
         if (fullTank && liters > 0.1 && sinceFull > 1.0) {
             tankMileage = (sinceFull / liters).coerceIn(15.0, 80.0)
-            avgMileage = (avgMileage * 0.70) + (tankMileage * 0.30)
+            if (autoCalibrate) {
+                avgMileage = (avgMileage * 0.70) + (tankMileage * 0.30)
+            }
             sinceFull = 0.0
         }
 

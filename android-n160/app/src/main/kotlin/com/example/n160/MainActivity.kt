@@ -819,6 +819,11 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         }
 
         @JavascriptInterface
+        fun setBikeSettings(fuelPrice: Double, avgMileage: Double, autoCalibrate: Boolean) {
+            BajajBleService.instance?.setBikeSettings(fuelPrice, avgMileage, autoCalibrate)
+        }
+
+        @JavascriptInterface
         fun resetMaintenanceItem(itemKey: String, costTaka: Double) {
             BajajBleService.instance?.resetMaintenanceItem(itemKey, costTaka)
         }
