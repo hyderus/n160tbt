@@ -685,6 +685,31 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         }
 
         @JavascriptInterface
+        fun exportGpx(filename: String, gpxContent: String) {
+            runOnUiThread {
+                try {
+                    val safeName = filename.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                    val gpxDir = java.io.File(cacheDir, "gpx").apply { mkdirs() }
+                    val file = java.io.File(gpxDir, if (safeName.endsWith(".gpx")) safeName else "$safeName.gpx")
+                    file.writeText(gpxContent, Charsets.UTF_8)
+                    val uri = androidx.core.content.FileProvider.getUriForFile(
+                        this@MainActivity,
+                        "${packageName}.fileprovider",
+                        file
+                    )
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/gpx+xml"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(shareIntent, "Export Ride GPX"))
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "GPX export failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun hasLocationPermission(): Boolean {
             return ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
                    ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED

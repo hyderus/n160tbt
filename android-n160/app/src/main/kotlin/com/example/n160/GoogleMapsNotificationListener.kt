@@ -50,6 +50,9 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
         var lastEtaMinutes = 0
             private set
 
+        @Volatile
+        private var lastMediaTrackKey = ""
+
         interface GmapsListener {
             fun onGmapsNavUpdate(maneuver: Char, distanceMeters: Int, street: String, roundaboutExit: Int, fullText: String, totalDistanceMeters: Int = 0, etaMinutes: Int = 0)
             fun onGmapsNavEnded()
@@ -185,6 +188,23 @@ class GoogleMapsNotificationListener : NotificationListenerService() {
                     val lowerSub = "$text $subText".lowercase()
                     val callState = if (lowerSub.contains("ongoing") || lowerSub.contains("active")) 3 else 1
                     ble.onPhoneCallStateChanged(callState, callerName, callerNumber)
+                }
+            }
+            return
+        }
+
+        // 2b. Idle-mode "Now Playing" Media Ticker when Google Maps TBT is not active
+        val isMediaNotification = notification.category == Notification.CATEGORY_TRANSPORT ||
+            extras.containsKey(Notification.EXTRA_MEDIA_SESSION)
+        if (isMediaNotification && pkg != GOOGLE_MAPS_PACKAGE) {
+            if (!isNavigating && title.isNotBlank()) {
+                val trackKey = "$title|$text"
+                if (trackKey != lastMediaTrackKey) {
+                    lastMediaTrackKey = trackKey
+                    val ble = BajajBleManager.getInstance(applicationContext)
+                    if (ble.isConnected) {
+                        ble.sendNowPlaying(title, text)
+                    }
                 }
             }
             return

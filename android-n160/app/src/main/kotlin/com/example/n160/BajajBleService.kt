@@ -3,6 +3,7 @@ package com.example.n160
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.*
+import android.bluetooth.BluetoothAdapter
 import android.content.*
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
@@ -41,6 +42,7 @@ class BajajBleService : Service() {
 
     private var batteryReceiver: BroadcastReceiver? = null
     private var phoneStateReceiver: BroadcastReceiver? = null
+    private var bluetoothStateReceiver: BroadcastReceiver? = null
     var currentBatteryPct: Int = 85
         private set
 
@@ -58,6 +60,8 @@ class BajajBleService : Service() {
     private var tripTopSpeedKmh = 0f
     private var tripLastSpeedKmh = 0f
     private var lastTripLocation: Location? = null
+    private var lastRoutePointLocation: Location? = null
+    private val tripRoutePoints = mutableListOf<Pair<Double, Double>>()
 
     inner class LocalBinder : Binder() {
         fun getService(): BajajBleService = this@BajajBleService
@@ -82,8 +86,10 @@ class BajajBleService : Service() {
 
         registerBatteryMonitor()
         registerPhoneStateMonitor()
+        registerBluetoothStateMonitor()
         createNotificationChannel()
-        startInForeground("N160 UGP", "Service active")
+        startInForeground("Cluster Companion", "Service active")
+        bleManager.startPocketAutoConnect()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -93,6 +99,7 @@ class BajajBleService : Service() {
                 return START_NOT_STICKY
             }
         }
+        bleManager.startPocketAutoConnect()
         return START_STICKY
     }
 
@@ -147,6 +154,25 @@ class BajajBleService : Service() {
         }
     }
 
+    private fun registerBluetoothStateMonitor() {
+        bluetoothStateReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
+                    val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+                    if (state == BluetoothAdapter.STATE_ON) {
+                        bleManager.startPocketAutoConnect()
+                    }
+                }
+            }
+        }
+        val filter = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(bluetoothStateReceiver, filter, Context.RECEIVER_EXPORTED)
+        } else {
+            registerReceiver(bluetoothStateReceiver, filter)
+        }
+    }
+
     private fun resolveContactName(phoneNumber: String): String {
         if (phoneNumber.isBlank()) return ""
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
@@ -177,6 +203,8 @@ class BajajBleService : Service() {
         tripTopSpeedKmh = 0f
         tripLastSpeedKmh = 0f
         lastTripLocation = null
+        lastRoutePointLocation = null
+        synchronized(tripRoutePoints) { tripRoutePoints.clear() }
 
         // Upgrade foreground service to include LOCATION type on Android 10+/14+ so GPS is never throttled in background
         startInForeground("Cluster Companion", if (bleManager.isConnected) "Ride active • ${bleManager.connectedName}" else "GPS Ride Tracker active")
@@ -203,6 +231,15 @@ class BajajBleService : Service() {
                     }
                 } else {
                     lastTripLocation = location
+                }
+                val prevRoute = lastRoutePointLocation
+                if (prevRoute == null || prevRoute.distanceTo(location) >= 15f) {
+                    synchronized(tripRoutePoints) {
+                        if (tripRoutePoints.size < 2000) {
+                            tripRoutePoints.add(Pair(location.latitude, location.longitude))
+                            lastRoutePointLocation = location
+                        }
+                    }
                 }
                 if (speedKmh > 250f || speedKmh < 0f || speedKmh.isNaN()) speedKmh = 0f
                 tripLastSpeedKmh = speedKmh
@@ -235,9 +272,24 @@ class BajajBleService : Service() {
         return "{\"isActive\":$tripActive,\"distMeters\":$tripDistanceMeters,\"currentSpeedKmh\":$tripLastSpeedKmh,\"topSpeedKmh\":$tripTopSpeedKmh,\"elapsedSec\":$elapsedSec}"
     }
 
+    private fun buildRouteJsonArray(): String {
+        synchronized(tripRoutePoints) {
+            if (tripRoutePoints.isEmpty()) return "[]"
+            val sb = StringBuilder("[")
+            for (i in tripRoutePoints.indices) {
+                if (i > 0) sb.append(',')
+                val p = tripRoutePoints[i]
+                sb.append('[').append(p.first).append(',').append(p.second).append(']')
+            }
+            sb.append(']')
+            return sb.toString()
+        }
+    }
+
     fun stopTrip(): String {
         val elapsedSec = if (tripStartTimeMs > 0L) ((System.currentTimeMillis() - tripStartTimeMs) / 1000L).coerceAtLeast(0L) else 0L
-        val summary = "{\"distMeters\":$tripDistanceMeters,\"topSpeedKmh\":$tripTopSpeedKmh,\"elapsedSec\":$elapsedSec}"
+        val routeJson = buildRouteJsonArray()
+        val summary = "{\"distMeters\":$tripDistanceMeters,\"topSpeedKmh\":$tripTopSpeedKmh,\"elapsedSec\":$elapsedSec,\"route\":$routeJson}"
         if (!tripActive) return summary
         tripActive = false
         try {
@@ -247,6 +299,7 @@ class BajajBleService : Service() {
         }
         tripLocationListener = null
         lastTripLocation = null
+        lastRoutePointLocation = null
         startInForeground("Cluster Companion", if (bleManager.isConnected) "Connected to ${bleManager.connectedName}" else "Service active")
         Log.i(TAG, "Native background GPS trip logger stopped (dist=${tripDistanceMeters}m, top=${tripTopSpeedKmh}km/h)")
         return summary
@@ -361,6 +414,11 @@ class BajajBleService : Service() {
             phoneStateReceiver?.let { unregisterReceiver(it) }
         } catch (e: Exception) {
             Log.e(TAG, "Error unregistering phone state receiver", e)
+        }
+        try {
+            bluetoothStateReceiver?.let { unregisterReceiver(it) }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error unregistering bluetooth state receiver", e)
         }
         stopTrip()
         try {

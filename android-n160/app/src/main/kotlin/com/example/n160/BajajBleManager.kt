@@ -1,5 +1,6 @@
 package com.example.n160
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.*
 import android.bluetooth.le.*
@@ -7,14 +8,18 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.telephony.TelephonyManager
 import android.util.Log
+import androidx.core.content.ContextCompat
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.text.Normalizer
 import java.util.*
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -162,6 +167,8 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     private var heartbeatRunnable: Runnable? = null
     private var heartbeatCounter = 0
     private var cachedBatteryPct: Int = 85
+    private var cachedSignalLevel: Int = 4
+    private var lastSignalPollMs: Long = 0L
 
     // Call state: 0 = NO_CALL, 1 = INCOMING_CALL, 2 = OUTGOING_CALL, 3 = ACTIVE_CALL, 4 = END_CALL
     private var activeCallState: Int = 0
@@ -171,10 +178,15 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     private var callProgressSec: Int = 0
     private var isRealPhoneCallActive: Boolean = false
     private var isWelcomeBannerActive: Boolean = false
+    private var isMediaTickerActive: Boolean = false
     private var activeTbtCallerText: String = ""
     private var welcomeSwitchRunnable: Runnable? = null
     private var welcomeDismissRunnable: Runnable? = null
     private var endCallResetRunnable: Runnable? = null
+    private var mediaDismissRunnable: Runnable? = null
+    private var autoConnectRetryRunnable: Runnable? = null
+    @Volatile
+    private var userRequestedDisconnect: Boolean = false
 
     val isInPhoneCall: Boolean
         get() = (activeCallState == 1 || activeCallState == 3)
@@ -428,18 +440,45 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         }
     }
 
-    private fun connectGattDirect(device: BluetoothDevice) {
+    private fun connectGattDirect(device: BluetoothDevice, autoConnect: Boolean = false) {
+        userRequestedDisconnect = false
         disconnectGattOnly()
 
-        Log.i(TAG, "Connecting GATT to ${device.name ?: device.address}...")
+        Log.i(TAG, "Connecting GATT to ${device.name ?: device.address} (autoConnect=$autoConnect)...")
         bluetoothGatt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            device.connectGatt(context, false, gattCallback, BluetoothDevice.TRANSPORT_LE)
+            device.connectGatt(context, autoConnect, gattCallback, BluetoothDevice.TRANSPORT_LE)
         } else {
-            device.connectGatt(context, false, gattCallback)
+            device.connectGatt(context, autoConnect, gattCallback)
+        }
+    }
+
+    /**
+     * Arms passive background autoConnect = true for a previously connected or bonded Pulsar cluster,
+     * so the phone connects silently when ignition turns on without opening the app.
+     */
+    fun startPocketAutoConnect() {
+        if (userRequestedDisconnect || isConnectedOrConnecting()) return
+        if (bluetoothAdapter?.isEnabled != true) return
+        val prefs = try {
+            context.getSharedPreferences("n160_ble", Context.MODE_PRIVATE)
+        } catch (_: Exception) {
+            null
+        }
+        val targetMac = prefs?.getString("last_connected_mac", null)?.takeIf { it.isNotBlank() }
+            ?: getBondedClusterAddress()
+            ?: return
+        try {
+            val device = bluetoothAdapter?.getRemoteDevice(targetMac) ?: return
+            connectGattDirect(device, autoConnect = true)
+        } catch (e: Exception) {
+            Log.w(TAG, "Pocket auto-connect skipped: ${e.message}")
         }
     }
 
     fun disconnect() {
+        userRequestedDisconnect = true
+        autoConnectRetryRunnable?.let { mainHandler.removeCallbacks(it) }
+        autoConnectRetryRunnable = null
         unregisterPairingReceiver()
         stopTbtRepeating()
         val addr = connectingDevice?.address ?: connectedDeviceAddress
@@ -451,6 +490,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         stopTbtRepeating()
         cancelWelcomeTimers()
         cancelEndCallReset()
+        cancelMediaTickerTimer()
         activeTbtCallerText = ""
         isRealPhoneCallActive = false
         activeCallState = 0
@@ -481,6 +521,12 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
                 notifyError(errorMessage)
             }
             notifyDisconnected(address)
+        }
+        if (!userRequestedDisconnect) {
+            autoConnectRetryRunnable?.let { mainHandler.removeCallbacks(it) }
+            val retry = Runnable { startPocketAutoConnect() }
+            autoConnectRetryRunnable = retry
+            mainHandler.postDelayed(retry, 3000L)
         }
     }
 
@@ -808,7 +854,50 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
      *
      * Transmitted EXCLUSIVELY to GENERAL_CHAR (0210) with WRITE_TYPE_DEFAULT.
      */
-    fun sendPhoneStatus(batteryPct: Int? = null, signalLevel: Int = 4) {
+    /**
+     * Transliterates Unicode/accented Latin characters and strips emojis/unsupported symbols
+     * into clean printable US-ASCII capped at [maxBytes] for the N160 cluster LCD.
+     */
+    fun sanitizeClusterAscii(raw: String, maxBytes: Int = 30): String {
+        if (raw.isEmpty()) return ""
+        val pre = raw
+            .replace("\u2019", "'").replace("\u2018", "'")
+            .replace("\u201C", "\"").replace("\u201D", "\"")
+            .replace("\u2013", "-").replace("\u2014", "-")
+            .replace("\u2022", " ").replace("\u00B7", " ")
+            .replace("\u00B0", "deg")
+            .replace("&", " and ")
+        val decomposed = Normalizer.normalize(pre, Normalizer.Form.NFD)
+        val noDiacritics = decomposed.replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+        val asciiOnly = noDiacritics
+            .replace(Regex("[^\\x20-\\x7E]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        val bytes = asciiOnly.toByteArray(Charsets.US_ASCII)
+        return if (bytes.size <= maxBytes) asciiOnly else String(bytes, 0, maxBytes, Charsets.US_ASCII).trim()
+    }
+
+    private fun readCellularSignalBars(): Int {
+        val now = System.currentTimeMillis()
+        if (now - lastSignalPollMs < 30_000L) return cachedSignalLevel
+        lastSignalPollMs = now
+        val level = try {
+            val hasPhone = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+            val hasLoc = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && (hasPhone || hasLoc)) {
+                val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+                tm?.signalStrength?.level?.coerceIn(0, 4) ?: cachedSignalLevel
+            } else {
+                cachedSignalLevel
+            }
+        } catch (_: Exception) {
+            cachedSignalLevel
+        }
+        cachedSignalLevel = level
+        return level
+    }
+
+    fun sendPhoneStatus(batteryPct: Int? = null, signalLevel: Int? = null) {
         val gc = generalChar ?: return
 
         val actualPct = batteryPct ?: run {
@@ -841,7 +930,8 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         packet[1] = (((batteryBars and 0x07) shl 3) or (activeCallState and 0x07)).toByte()
 
         // Byte 2: Signal strength bars (0..4)
-        packet[2] = (signalLevel.coerceIn(0, 4)).toByte()
+        val actualSignal = (signalLevel ?: readCellularSignalBars()).coerceIn(0, 4)
+        packet[2] = actualSignal.toByte()
 
         // Byte 3 & 4: Active call indicator
         val isActiveCall = if (activeCallState == 3) 1 else 0
@@ -872,8 +962,8 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         }
 
         if (displayCaller.isNotEmpty()) {
-            val sanitized = displayCaller.replace(Regex("[\\p{So}\\p{Cn}\\-+^]"), "").trim()
-            val nameBytes = sanitized.toByteArray(Charsets.UTF_8)
+            val sanitized = sanitizeClusterAscii(displayCaller, 30)
+            val nameBytes = sanitized.toByteArray(Charsets.US_ASCII)
             val copyLen = minOf(nameBytes.size, 30)
             packet[20] = copyLen.toByte()
             System.arraycopy(nameBytes, 0, packet, 21, copyLen)
@@ -925,6 +1015,58 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         endCallResetRunnable = null
     }
 
+    private fun cancelMediaTickerTimer() {
+        isMediaTickerActive = false
+        mediaDismissRunnable?.let { mainHandler.removeCallbacks(it) }
+        mediaDismissRunnable = null
+    }
+
+    /**
+     * Idle-Mode "Now Playing" Ticker:
+     * When Google Maps TBT isn't active and no call/welcome/turn popup is showing,
+     * pushes the active track/artist to MEDIA_INFO_CHAR (0610) and briefly shows it on the Caller ID line.
+     */
+    fun sendNowPlaying(title: String, artist: String = "") {
+        if (!isConnected || activeManeuverChar != null) return
+        val combined = if (artist.isNotBlank() && !artist.equals(title, ignoreCase = true)) {
+            "$title - $artist"
+        } else {
+            title
+        }
+        val cleanTrack = sanitizeClusterAscii(combined, 30)
+        if (cleanTrack.isEmpty()) return
+
+        mediaChar?.let { mc ->
+            val pkt = ByteArray(40)
+            val trackBytes = cleanTrack.toByteArray(Charsets.US_ASCII)
+            pkt[0] = 0x01.toByte()
+            pkt[1] = minOf(trackBytes.size, 32).toByte()
+            System.arraycopy(trackBytes, 0, pkt, 2, minOf(trackBytes.size, 32))
+            writeCharacteristicSafely(mc, pkt, coalesceKey = "media_now_playing")
+        }
+
+        if (isRealPhoneCallActive || isWelcomeBannerActive || activeTbtCallerText.isNotEmpty()) return
+        cancelMediaTickerTimer()
+        cancelEndCallReset()
+        isMediaTickerActive = true
+        activeCallState = 1
+        activeCallerName = sanitizeClusterAscii("PLAYING $cleanTrack", 30)
+        activeCallerNumber = ""
+        callProgressSec = 0
+        callDisplayStartedAtMs = System.currentTimeMillis()
+        sendPhoneStatus()
+
+        val dismissTask = Runnable {
+            mediaDismissRunnable = null
+            if (isMediaTickerActive && !isRealPhoneCallActive && activeTbtCallerText.isEmpty() && !isWelcomeBannerActive) {
+                isMediaTickerActive = false
+                endCall()
+            }
+        }
+        mediaDismissRunnable = dismissTask
+        mainHandler.postDelayed(dismissTask, 4000L)
+    }
+
     /**
      * Displays "WELCOME BACK (NAME) PLEASE RIDE WITH CAUTION" using the cluster's
      * Caller ID popup (alternating 3s phases so both parts fit within the 30-byte packet limit)
@@ -936,6 +1078,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         if (clean.isEmpty()) return
         cancelWelcomeTimers()
         cancelEndCallReset()
+        cancelMediaTickerTimer()
         isWelcomeBannerActive = true
         activeCallState = 1 // INCOMING_CALL (Caller ID popup)
         activeCallerName = "WELCOME BACK $clean"
@@ -1008,6 +1151,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         if (detail.isNotEmpty()) {
             cancelWelcomeTimers()
             cancelEndCallReset()
+            cancelMediaTickerTimer()
             val changed = (detail != prev || activeCallState != 1 || activeCallerName != detail)
             activeCallState = 1
             activeCallerName = detail
@@ -1032,6 +1176,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     fun onPhoneCallStateChanged(callState: Int, callerName: String, callerNumber: String) {
         cancelWelcomeTimers()
         cancelEndCallReset()
+        cancelMediaTickerTimer()
         if (callState == 0 || callState == 4) {
             if (isRealPhoneCallActive || activeCallState != 0) endCall()
             return
@@ -1056,6 +1201,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     fun simulateIncomingCall(callerName: String) {
         cancelWelcomeTimers()
         cancelEndCallReset()
+        cancelMediaTickerTimer()
         isRealPhoneCallActive = true
         activeCallState = 1 // INCOMING_CALL
         activeCallerName = callerName
@@ -1072,6 +1218,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     fun simulateActiveCall(callerName: String) {
         cancelWelcomeTimers()
         cancelEndCallReset()
+        cancelMediaTickerTimer()
         isRealPhoneCallActive = true
         activeCallState = 3 // ACTIVE_CALL
         activeCallerName = callerName
@@ -1088,6 +1235,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     fun endCall() {
         cancelWelcomeTimers()
         cancelEndCallReset()
+        cancelMediaTickerTimer()
         isRealPhoneCallActive = false
         activeCallState = 4 // END_CALL
         sendPhoneStatus()
@@ -1127,14 +1275,15 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     fun sendNotificationAlert(type: Int, senderOrText: String) {
         val char = notifyChar ?: return
         val packet = ByteArray(40)
-        val cleanBytes = senderOrText.take(32).toByteArray(Charsets.UTF_8)
+        val cleanText = sanitizeClusterAscii(senderOrText, 32)
+        val cleanBytes = cleanText.toByteArray(Charsets.US_ASCII)
 
         packet[0] = (type and 0xFF).toByte()
         packet[1] = minOf(cleanBytes.size, 32).toByte()
         System.arraycopy(cleanBytes, 0, packet, 2, minOf(cleanBytes.size, 32))
 
         writeCharacteristicSafely(char, packet)
-        Log.i(TAG, "Sent 40-byte Notification Alert to cluster ($type, '$senderOrText')")
+        Log.i(TAG, "Sent 40-byte Notification Alert to cluster ($type, '$cleanText')")
     }
 
     fun dismissActiveAlert() {
@@ -1231,7 +1380,8 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         val isPm = cal.get(Calendar.AM_PM) == Calendar.PM
         val unitBit = 0 // 0 = meters
 
-        val cleanStreet = streetName.take(31).toByteArray(Charsets.US_ASCII)
+        val cleanStreetStr = sanitizeClusterAscii(streetName, 31)
+        val cleanStreet = cleanStreetStr.toByteArray(Charsets.US_ASCII)
         val exitNibble = (roundaboutExit.coerceIn(0, 8) shl 4) and 0xF0
 
         val etaHrs = (etaMinutes / 60).coerceIn(0, 15)
