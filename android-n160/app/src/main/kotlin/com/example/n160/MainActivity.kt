@@ -635,6 +635,16 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         }
 
         @JavascriptInterface
+        fun setRiderName(name: String) {
+            bleManager.setRiderName(name)
+        }
+
+        @JavascriptInterface
+        fun getRiderName(): String {
+            return bleManager.getRiderName()
+        }
+
+        @JavascriptInterface
         fun sendTimeSync() {
             bleManager.sendTimeSync()
         }

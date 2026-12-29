@@ -169,6 +169,8 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     private var activeCallerNumber: String = ""
     private var callDisplayStartedAtMs: Long = 0L
     private var callProgressSec: Int = 0
+    private var welcomeSwitchRunnable: Runnable? = null
+    private var welcomeDismissRunnable: Runnable? = null
 
     val isInPhoneCall: Boolean
         get() = (activeCallState == 1 || activeCallState == 3)
@@ -575,6 +577,14 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
                 sendPhoneStatus()
                 startHeartbeat()
                 GoogleMapsNotificationListener.retransmitOrScanActiveNav(context)
+                val savedRiderName = getRiderName()
+                if (savedRiderName.isNotEmpty() && activeCallState == 0) {
+                    mainHandler.postDelayed({
+                        if (isConnected && activeCallState == 0) {
+                            showWelcomeBanner(savedRiderName)
+                        }
+                    }, 500)
+                }
             }, 300)
 
                         mainHandler.post {
@@ -870,11 +880,71 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         }
     }
 
+    fun setRiderName(name: String) {
+        val clean = name.trim()
+        try {
+            context.getSharedPreferences("n160_ble", Context.MODE_PRIVATE)
+                .edit()
+                .putString("rider_name", clean)
+                .apply()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not save rider_name", e)
+        }
+    }
+
+    fun getRiderName(): String {
+        return try {
+            context.getSharedPreferences("n160_ble", Context.MODE_PRIVATE)
+                .getString("rider_name", "")?.trim() ?: ""
+        } catch (e: Exception) {
+            ""
+        }
+    }
+
+    private fun cancelWelcomeTimers() {
+        welcomeSwitchRunnable?.let { mainHandler.removeCallbacks(it) }
+        welcomeSwitchRunnable = null
+        welcomeDismissRunnable?.let { mainHandler.removeCallbacks(it) }
+        welcomeDismissRunnable = null
+    }
+
+    /**
+     * Displays "WELCOME BACK (NAME) PLEASE RIDE WITH CAUTION" using the cluster's
+     * Caller ID popup (alternating 3s phases so both parts fit within the 30-byte packet limit)
+     * and automatically dismisses after ~6.5s.
+     */
+    fun showWelcomeBanner(name: String) {
+        val clean = name.trim().uppercase()
+        if (clean.isEmpty()) return
+        cancelWelcomeTimers()
+        activeCallState = 1 // INCOMING_CALL (Caller ID popup)
+        activeCallerName = "WELCOME BACK $clean"
+        activeCallerNumber = "PLEASE RIDE WITH CAUTION"
+        callProgressSec = 0
+        callDisplayStartedAtMs = System.currentTimeMillis()
+        sendPhoneStatus()
+        Log.i(TAG, "Showing Welcome Banner on Cluster LCD: WELCOME BACK $clean / PLEASE RIDE WITH CAUTION")
+
+        val switchTask = Runnable {
+            if (activeCallState == 1) sendPhoneStatus()
+        }
+        welcomeSwitchRunnable = switchTask
+        mainHandler.postDelayed(switchTask, 3050L)
+
+        val dismissTask = Runnable {
+            welcomeDismissRunnable = null
+            if (activeCallState == 1) endCall()
+        }
+        welcomeDismissRunnable = dismissTask
+        mainHandler.postDelayed(dismissTask, 6500L)
+    }
+
     /**
      * Real-time Phone Call State handler:
      * Shows Caller Name for 3s and Caller Number for 3s (alternating), or Number only if no Caller Name.
      */
     fun onPhoneCallStateChanged(callState: Int, callerName: String, callerNumber: String) {
+        cancelWelcomeTimers()
         if (callState == 0 || callState == 4) {
             if (activeCallState != 0) endCall()
             return
@@ -896,6 +966,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
      * Displays caller ID on cluster and rings until answered or ended.
      */
     fun simulateIncomingCall(callerName: String) {
+        cancelWelcomeTimers()
         activeCallState = 1 // INCOMING_CALL
         activeCallerName = callerName
         activeCallerNumber = ""
@@ -909,6 +980,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
      * Simulate Active Call
      */
     fun simulateActiveCall(callerName: String) {
+        cancelWelcomeTimers()
         activeCallState = 3 // ACTIVE_CALL
         activeCallerName = callerName
         activeCallerNumber = ""
@@ -922,6 +994,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
      * Sends END_CALL frame (state=4), then reverts to NO_CALL (state=0).
      */
     fun endCall() {
+        cancelWelcomeTimers()
         activeCallState = 4 // END_CALL
         sendPhoneStatus()
         Log.i(TAG, "Ended Call on Cluster LCD")
