@@ -1,6 +1,6 @@
 {
-  "versionCode": 40,
-  "versionName": "1.3.36",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.36/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.36: Moved offline SVG Route Preview & GPX Export into a clean Route button beside Top Speed, and simplified distance display to 13.31 km."
+  "versionCode": 41,
+  "versionName": "1.3.37",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.37/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.37: Matched the fuel '+' button to an exact 32x32px circle like the cloud/calibration buttons and removed the pencil icon from Avg km/L."
 }
