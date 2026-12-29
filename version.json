@@ -1,6 +1,6 @@
 {
-  "versionCode": 49,
-  "versionName": "1.3.45",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.45/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.45: Added Accept Call (M) toggle in CT menu (when off, pressing the bike's M button rejects incoming calls; when on, it accepts them)."
+  "versionCode": 50,
+  "versionName": "1.3.46",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.46/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.46: Matched Dynamic Greeting and Accept Call (M) switch dimensions (56x28px) to the Edit/Save buttons in CT menu."
 }

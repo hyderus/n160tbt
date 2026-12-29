@@ -73,7 +73,7 @@ class ViewController: UIViewController, WKScriptMessageHandler, WKNavigationDele
                 window.webkit.messageHandlers.iosBle.postMessage({ action: 'launchCameraScan', docKey: docKey, side: side });
             },
             getAppVersionName: function() {
-                return '1.3.45';
+                return '1.3.46';
             },
             getAppVersionCode: function() {
                 return 9;
@@ -394,7 +394,7 @@ class ViewController: UIViewController, WKScriptMessageHandler, WKNavigationDele
                 return
             }
             let currentCode = 9
-            let currentName = "1.3.45"
+            let currentName = "1.3.46"
             DispatchQueue.main.async {
                 if serverCode > currentCode {
                     let notes = (json["releaseNotes"] as? String ?? "").replacingOccurrences(of: "'", with: "\\'").replacingOccurrences(of: "\n", with: " ")
