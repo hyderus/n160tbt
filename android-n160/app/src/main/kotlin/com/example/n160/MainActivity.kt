@@ -635,6 +635,11 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         }
 
         @JavascriptInterface
+        fun dismissActiveAlert() {
+            bleManager.dismissActiveAlert()
+        }
+
+        @JavascriptInterface
         fun setRiderName(name: String) {
             bleManager.setRiderName(name)
         }

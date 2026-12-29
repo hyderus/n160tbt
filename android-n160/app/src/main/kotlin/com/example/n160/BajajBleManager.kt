@@ -1137,6 +1137,12 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         Log.i(TAG, "Sent 40-byte Notification Alert to cluster ($type, '$senderOrText')")
     }
 
+    fun dismissActiveAlert() {
+        activeTbtCallerText = ""
+        sendNotificationAlert(0, "")
+        endCall()
+    }
+
     /**
      * Send Official Turn-by-Turn Navigation Instruction to the Pulsar N160 Cluster.
      * Supports all 22 official PrimaryTurns maneuvers ('I': Left, 'J': Right, 'C': Slight Left,

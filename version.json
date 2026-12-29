@@ -1,6 +1,6 @@
 {
-  "versionCode": 26,
-  "versionName": "1.3.22",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.22/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.22: Show Straight until within 300m of a turn, display turn details (e.g. LEFT IN 200 METER) via Caller ID popup until turn completion, and give real phone calls immediate priority with automatic restore when the call ends."
+  "versionCode": 27,
+  "versionName": "1.3.23",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.23/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.23: Fixed Test Caller ID and Dismiss Active Alert buttons in CT menu, and removed description text under Rider Name."
 }
