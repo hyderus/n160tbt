@@ -958,7 +958,8 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
             activeCallerNumber.isNotEmpty() &&
             !activeCallerName.equals(activeCallerNumber, ignoreCase = true)
         ) {
-            val phase = ((System.currentTimeMillis() - callDisplayStartedAtMs) / 3000L) % 2L
+            val phaseMs = if (isWelcomeBannerActive) 4100L else 3000L
+            val phase = ((System.currentTimeMillis() - callDisplayStartedAtMs) / phaseMs) % 2L
             if (phase == 0L) activeCallerName else activeCallerNumber
         } else {
             activeCallerName.ifEmpty { activeCallerNumber }
@@ -1196,7 +1197,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
             }
         }
         welcomeSwitchRunnable = switchTask
-        mainHandler.postDelayed(switchTask, 3050L)
+        mainHandler.postDelayed(switchTask, 4150L)
 
         val dismissTask = Runnable {
             welcomeDismissRunnable = null
@@ -1206,7 +1207,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
             }
         }
         welcomeDismissRunnable = dismissTask
-        mainHandler.postDelayed(dismissTask, 6500L)
+        mainHandler.postDelayed(dismissTask, 8150L)
     }
 
     /**

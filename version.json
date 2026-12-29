@@ -1,6 +1,6 @@
 {
-  "versionCode": 47,
-  "versionName": "1.3.43",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.43/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.43: Updated Dynamic Greeting to a dedicated Liquid Glass toggle switch row in CT Rider Profile."
+  "versionCode": 48,
+  "versionName": "1.3.44",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.44/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.44: Moved Dynamic Greeting under Custom Message (greys out Custom Message when active) and increased cluster greeting display duration by 25%."
 }
