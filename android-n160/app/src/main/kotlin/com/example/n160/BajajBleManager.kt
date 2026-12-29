@@ -1027,6 +1027,71 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         }
     }
 
+    fun setDynamicGreetingEnabled(enabled: Boolean) {
+        try {
+            context.getSharedPreferences("n160_ble", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("greeting_dynamic", enabled)
+                .apply()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not save greeting_dynamic", e)
+        }
+    }
+
+    fun isDynamicGreetingEnabled(): Boolean {
+        return try {
+            context.getSharedPreferences("n160_ble", Context.MODE_PRIVATE)
+                .getBoolean("greeting_dynamic", false)
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun buildDynamicGreeting(cleanName: String): Pair<String, String> {
+        try {
+            val prefs = context.getSharedPreferences("n160_telemetry", Context.MODE_PRIVATE)
+            val odo = prefs.getFloat("virtual_odo_km", 0f).toDouble()
+            if (odo > 0.0) {
+                val chainUsed = odo - prefs.getFloat("chain_last_odo", 0f)
+                val oilInterval = prefs.getInt("oil_interval_km", 2500)
+                val oilWarn = when (oilInterval) {
+                    1500 -> 1350.0
+                    4000 -> 3800.0
+                    else -> 2350.0
+                }
+                val oilUsed = odo - prefs.getFloat("oil_last_odo", 0f)
+                val filterUsed = odo - prefs.getFloat("filter_last_odo", 0f)
+
+                when {
+                    oilUsed >= oilWarn -> {
+                        val rem = Math.round(oilInterval - oilUsed).coerceAtLeast(0L)
+                        val line2 = if (rem > 0L) "OIL CHANGE DUE ($rem KM)" else "OIL CHANGE OVERDUE"
+                        return Pair("WELCOME, $cleanName", line2)
+                    }
+                    chainUsed >= 450.0 -> {
+                        val rem = Math.round(500.0 - chainUsed).coerceAtLeast(0L)
+                        val line2 = if (rem > 0L) "CHAIN LUBE DUE ($rem KM)" else "CHAIN LUBE OVERDUE"
+                        return Pair("WELCOME, $cleanName", line2)
+                    }
+                    filterUsed >= 5800.0 -> {
+                        val rem = Math.round(6000.0 - filterUsed).coerceAtLeast(0L)
+                        val line2 = if (rem > 0L) "SERVICE DUE ($rem KM)" else "SERVICE OVERDUE"
+                        return Pair("WELCOME, $cleanName", line2)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read telemetry for dynamic greeting", e)
+        }
+
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        return when {
+            hour >= 19 || hour < 5 -> Pair("GOOD EVENING, $cleanName", "NIGHT RIDE - STAY VISIBLE")
+            hour in 16..18 -> Pair("GOOD EVENING, $cleanName", "CHAIN & OIL OK")
+            else -> Pair("GOOD MORNING, $cleanName", "CHAIN & OIL OK")
+        }
+    }
+
     private fun cancelWelcomeTimers() {
         isWelcomeBannerActive = false
         welcomeSwitchRunnable?.let { mainHandler.removeCallbacks(it) }
@@ -1105,14 +1170,25 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         cancelEndCallReset()
         cancelMediaTickerTimer()
         isWelcomeBannerActive = true
-        val greetingMsg = sanitizeClusterAscii(getGreetingMessage().uppercase(), 30).ifEmpty { "PLEASE RIDE WITH CAUTION" }
+        val (line1, line2) = if (isDynamicGreetingEnabled()) {
+            val (raw1, raw2) = buildDynamicGreeting(clean)
+            Pair(
+                sanitizeClusterAscii(raw1, 30).uppercase(),
+                sanitizeClusterAscii(raw2, 30).uppercase()
+            )
+        } else {
+            Pair(
+                sanitizeClusterAscii("WELCOME BACK $clean", 30),
+                sanitizeClusterAscii(getGreetingMessage().uppercase(), 30).ifEmpty { "PLEASE RIDE WITH CAUTION" }
+            )
+        }
         activeCallState = 1 // INCOMING_CALL (Caller ID popup)
-        activeCallerName = sanitizeClusterAscii("WELCOME BACK $clean", 30)
-        activeCallerNumber = greetingMsg
+        activeCallerName = line1
+        activeCallerNumber = line2
         callProgressSec = 0
         callDisplayStartedAtMs = System.currentTimeMillis()
         sendPhoneStatus()
-        Log.i(TAG, "Showing Welcome Banner on Cluster LCD: WELCOME BACK $clean / $greetingMsg")
+        Log.i(TAG, "Showing Welcome Banner on Cluster LCD: $line1 / $line2")
 
         val switchTask = Runnable {
             if (isWelcomeBannerActive && !isRealPhoneCallActive && activeCallState == 1) {

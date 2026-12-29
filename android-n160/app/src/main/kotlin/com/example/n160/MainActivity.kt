@@ -680,6 +680,16 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         }
 
         @JavascriptInterface
+        fun setDynamicGreetingEnabled(enabled: Boolean) {
+            bleManager.setDynamicGreetingEnabled(enabled)
+        }
+
+        @JavascriptInterface
+        fun isDynamicGreetingEnabled(): Boolean {
+            return bleManager.isDynamicGreetingEnabled()
+        }
+
+        @JavascriptInterface
         fun sendTimeSync() {
             bleManager.sendTimeSync()
         }
