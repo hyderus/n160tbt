@@ -670,6 +670,16 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         }
 
         @JavascriptInterface
+        fun setGreetingMessage(msg: String) {
+            bleManager.setGreetingMessage(msg)
+        }
+
+        @JavascriptInterface
+        fun getGreetingMessage(): String {
+            return bleManager.getGreetingMessage()
+        }
+
+        @JavascriptInterface
         fun sendTimeSync() {
             bleManager.sendTimeSync()
         }

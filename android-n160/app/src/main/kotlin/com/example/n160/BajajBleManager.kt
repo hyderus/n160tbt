@@ -1005,6 +1005,28 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         }
     }
 
+    fun setGreetingMessage(msg: String) {
+        val clean = sanitizeClusterAscii(msg, 30)
+        try {
+            context.getSharedPreferences("n160_ble", Context.MODE_PRIVATE)
+                .edit()
+                .putString("greeting_msg", clean)
+                .apply()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not save greeting_msg", e)
+        }
+    }
+
+    fun getGreetingMessage(): String {
+        return try {
+            val saved = context.getSharedPreferences("n160_ble", Context.MODE_PRIVATE)
+                .getString("greeting_msg", "")?.trim() ?: ""
+            saved.ifEmpty { "PLEASE RIDE WITH CAUTION" }
+        } catch (e: Exception) {
+            "PLEASE RIDE WITH CAUTION"
+        }
+    }
+
     private fun cancelWelcomeTimers() {
         isWelcomeBannerActive = false
         welcomeSwitchRunnable?.let { mainHandler.removeCallbacks(it) }
@@ -1083,13 +1105,14 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         cancelEndCallReset()
         cancelMediaTickerTimer()
         isWelcomeBannerActive = true
+        val greetingMsg = sanitizeClusterAscii(getGreetingMessage().uppercase(), 30).ifEmpty { "PLEASE RIDE WITH CAUTION" }
         activeCallState = 1 // INCOMING_CALL (Caller ID popup)
-        activeCallerName = "WELCOME BACK $clean"
-        activeCallerNumber = "PLEASE RIDE WITH CAUTION"
+        activeCallerName = sanitizeClusterAscii("WELCOME BACK $clean", 30)
+        activeCallerNumber = greetingMsg
         callProgressSec = 0
         callDisplayStartedAtMs = System.currentTimeMillis()
         sendPhoneStatus()
-        Log.i(TAG, "Showing Welcome Banner on Cluster LCD: WELCOME BACK $clean / PLEASE RIDE WITH CAUTION")
+        Log.i(TAG, "Showing Welcome Banner on Cluster LCD: WELCOME BACK $clean / $greetingMsg")
 
         val switchTask = Runnable {
             if (isWelcomeBannerActive && !isRealPhoneCallActive && activeCallState == 1) {

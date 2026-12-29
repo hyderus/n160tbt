@@ -1,6 +1,6 @@
 {
-  "versionCode": 44,
-  "versionName": "1.3.40",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.40/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.40: Added bundled offline Leaflet.js + theme-aware CartoDB street maps with automatic offline SVG fallback, round Liquid Glass Route & Open in Google Maps buttons beside Top Speed."
+  "versionCode": 45,
+  "versionName": "1.3.41",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.41/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.41: Added Custom Message option under Rider Name in CT menu to customize the cluster connect greeting message (defaults to PLEASE RIDE WITH CAUTION)."
 }
