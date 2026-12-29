@@ -502,7 +502,8 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
         val fuelStr = String.format(Locale.US, "%.2f L", fuelUsedL)
         val costStr = "৳${kotlin.math.round(costTaka).toInt()}"
 
-        val tripJson = "{\"date\":\"$dateStr\",\"timestamp\":${now.time},\"distance\":\"$distStr\",\"distKm\":$distKm,\"duration\":\"$durStr\",\"elapsedSec\":$elapsedSec,\"topSpeed\":\"$topStr\",\"avgSpeed\":\"$avgStr\",\"fuelUsedL\":$fuelUsedL,\"fuelStr\":\"$fuelStr\",\"costTaka\":$costTaka,\"costStr\":\"$costStr\",\"route\":$routeJson}"
+        val tripId = "trip_${now.time}"
+        val tripJson = "{\"id\":\"$tripId\",\"synced\":false,\"date\":\"$dateStr\",\"timestamp\":${now.time},\"distance\":\"$distStr\",\"distKm\":$distKm,\"duration\":\"$durStr\",\"elapsedSec\":$elapsedSec,\"topSpeed\":\"$topStr\",\"avgSpeed\":\"$avgStr\",\"fuelUsedL\":$fuelUsedL,\"fuelStr\":\"$fuelStr\",\"costTaka\":$costTaka,\"costStr\":\"$costStr\",\"route\":$routeJson}"
 
         try {
             val tripPrefs = getSharedPreferences("n160_trips", Context.MODE_PRIVATE)
@@ -626,6 +627,73 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
             .apply()
 
         return getTelemetryStateJson()
+    }
+
+    fun getPendingUnsyncedTripsJson(): String {
+        return try {
+            val tripPrefs = getSharedPreferences("n160_trips", Context.MODE_PRIVATE)
+            val arr = org.json.JSONArray(tripPrefs.getString("trips", "[]"))
+            val pending = org.json.JSONArray()
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                if (!obj.optBoolean("synced", true)) {
+                    pending.put(obj)
+                }
+            }
+            pending.toString()
+        } catch (_: Exception) {
+            "[]"
+        }
+    }
+
+    fun markTripSynced(tripId: String) {
+        if (tripId.isBlank()) return
+        try {
+            val tripPrefs = getSharedPreferences("n160_trips", Context.MODE_PRIVATE)
+            val arr = org.json.JSONArray(tripPrefs.getString("trips", "[]"))
+            var changed = false
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val id = obj.optString("id", "")
+                if (id == tripId || (!obj.has("id") && "trip_${obj.optLong("timestamp", 0L)}" == tripId)) {
+                    obj.put("id", tripId)
+                    obj.put("synced", true)
+                    changed = true
+                }
+            }
+            if (changed) {
+                tripPrefs.edit().putString("trips", arr.toString()).apply()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Error marking trip synced: ${e.message}")
+        }
+    }
+
+    fun importBackupJson(backupStr: String) {
+        try {
+            val root = org.json.JSONObject(backupStr)
+            val trips = root.optJSONArray("trips")
+            if (trips != null) {
+                getSharedPreferences("n160_trips", Context.MODE_PRIVATE)
+                    .edit().putString("trips", trips.toString()).apply()
+            }
+            val tel = root.optJSONObject("telemetry")
+            if (tel != null) {
+                val edit = getPrefs().edit()
+                if (tel.has("avgMileage")) edit.putFloat("avg_mileage", tel.optDouble("avgMileage", 45.0).toFloat())
+                if (tel.has("fuelPrice")) edit.putFloat("fuel_price", tel.optDouble("fuelPrice", 165.0).toFloat())
+                if (tel.has("fuelType")) edit.putString("fuel_type", tel.optString("fuelType", "Octane"))
+                if (tel.has("virtualOdoKm")) edit.putFloat("virtual_odo_km", tel.optDouble("virtualOdoKm", 0.0).toFloat())
+                if (tel.has("distSinceFullKm")) edit.putFloat("dist_since_full_km", tel.optDouble("distSinceFullKm", 0.0).toFloat())
+                if (tel.has("chainLastOdo")) edit.putFloat("chain_last_odo", tel.optDouble("chainLastOdo", 0.0).toFloat())
+                if (tel.has("oilLastOdo")) edit.putFloat("oil_last_odo", tel.optDouble("oilLastOdo", 0.0).toFloat())
+                if (tel.has("filterLastOdo")) edit.putFloat("filter_last_odo", tel.optDouble("filterLastOdo", 0.0).toFloat())
+                if (tel.has("fuelLogs")) edit.putString("fuel_logs", tel.optJSONArray("fuelLogs")?.toString() ?: "[]")
+                edit.apply()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Error importing backup JSON: ${e.message}")
+        }
     }
 
     private fun createNotificationChannel() {

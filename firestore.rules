@@ -1,0 +1,254 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model (Cluster Companion - Pulsar N160)
+    // ===============================================================
+    //
+    // All rider data is strictly isolated under /users/{userId}/.
+    //
+    // Document: /users/{userId}/settings/bike
+    // Fields:
+    //   - avgMileage: number (optional, 0..200) - Average fuel efficiency (km/L)
+    //   - fuelPrice: number (optional, 0..10000) - Fuel price per liter
+    //   - fuelType: string (optional, 1..30 chars) - e.g. 'Octane', 'Petrol'
+    //   - virtualOdoKm: number (optional, 0..1000000) - Virtual odometer (km)
+    //   - distSinceFullKm: number (optional, 0..5000) - Distance since last full tank
+    //   - chainLastOdo: number (optional, 0..1000000) - Odometer at last chain lube
+    //   - oilLastOdo: number (optional, 0..1000000) - Odometer at last oil change
+    //   - filterLastOdo: number (optional, 0..1000000) - Odometer at last filter/plug service
+    //   - updatedAt: timestamp or number (optional) - Last sync timestamp
+    //
+    // Collection: /users/{userId}/trips/{tripId}
+    // Fields:
+    //   - id: string (required, immutable, 1..128 chars) - Trip identifier
+    //   - date: string (required, 1..64 chars) - Formatted trip date
+    //   - timestamp: timestamp or number (required) - Trip start/end epoch or timestamp
+    //   - distKm: number (required, 0..100000) - Distance in kilometers
+    //   - elapsedSec: number (required, 0..604800) - Elapsed duration in seconds
+    //   - distance: string (optional, 0..32 chars) - Formatted distance string
+    //   - duration: string (optional, 0..32 chars) - Formatted duration string
+    //   - topSpeed: string (optional, 0..32 chars) - Formatted top speed
+    //   - avgSpeed: string (optional, 0..32 chars) - Formatted average speed
+    //   - topSpeedKmh: number (optional, 0..300) - Numeric top speed (km/h)
+    //   - avgSpeedKmh: number (optional, 0..300) - Numeric avg speed (km/h)
+    //   - fuelUsedL: number (optional, 0..500) - Estimated fuel used (L)
+    //   - fuelStr: string (optional, 0..32 chars) - Formatted fuel string
+    //   - costTaka: number (optional, 0..100000) - Estimated fuel cost
+    //   - costStr: string (optional, 0..32 chars) - Formatted cost string
+    //   - route: list (optional, max 5000 items) - GPS route points
+    //   - synced: bool (optional) - Sync status flag
+    //   - createdAt: timestamp or number (optional, immutable) - Creation time
+    //
+    // Collection: /users/{userId}/fuelLogs/{logId}
+    // Fields:
+    //   - date: string (required, 1..64 chars) - Formatted refill date
+    //   - timestamp: timestamp or number (required) - Refill epoch or timestamp
+    //   - amountTaka: number (required, >0..100000) - Total cost paid
+    //   - liters: number (required, >0..100) - Liters refilled
+    //   - fuelType: string (required, 1..30 chars) - Fuel grade ('Octane', 'Petrol', etc.)
+    //   - pricePerLiter: number (required, >0..10000) - Price per liter
+    //   - fullTank: bool (required) - Whether tank was filled completely
+    //   - tankMileage: number (optional, 0..200) - Computed tank-to-tank mileage
+    //   - odoKm: number (optional, 0..1000000) - Odometer reading at refill
+    //
+    // Collection: /users/{userId}/maintenance/{itemId}
+    // Fields:
+    //   - lastOdoKm: number (required, 0..1000000) - Odometer at last service
+    //   - key: string (optional, 1..50 chars) - Item key ('chain', 'oil', 'filter', etc.)
+    //   - name: string (optional, 1..64 chars) - Display name
+    //   - intervalKm: number (optional, >0..100000) - Service interval in km
+    //   - costTaka: number (optional, 0..1000000) - Service cost
+    //   - updatedAt: timestamp or number (optional) - Last update time
+    //   - notes: string (optional, 0..500 chars) - Optional service notes
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || isValidString(data[field], minLen, maxLen);
+    }
+
+    function isValidNumberRange(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isValidOptionalNumberRange(data, field, minVal, maxVal) {
+      return !(field in data) || isValidNumberRange(data[field], minVal, maxVal);
+    }
+
+    function isValidTimestampOrEpoch(val) {
+      return val is timestamp || (val is number && val > 0);
+    }
+
+    function isValidOptionalTimestampOrEpoch(data, field) {
+      return !(field in data) || isValidTimestampOrEpoch(data[field]);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidBikeSettings(data) {
+      let allowedFields = [
+        'avgMileage', 'fuelPrice', 'fuelType', 'virtualOdoKm',
+        'distSinceFullKm', 'chainLastOdo', 'oilLastOdo',
+        'filterLastOdo', 'updatedAt'
+      ];
+      return hasOnlyAllowedFields(allowedFields) &&
+             isValidOptionalNumberRange(data, 'avgMileage', 0, 200) &&
+             isValidOptionalNumberRange(data, 'fuelPrice', 0, 10000) &&
+             isValidOptionalString(data, 'fuelType', 1, 30) &&
+             isValidOptionalNumberRange(data, 'virtualOdoKm', 0, 1000000) &&
+             isValidOptionalNumberRange(data, 'distSinceFullKm', 0, 5000) &&
+             isValidOptionalNumberRange(data, 'chainLastOdo', 0, 1000000) &&
+             isValidOptionalNumberRange(data, 'oilLastOdo', 0, 1000000) &&
+             isValidOptionalNumberRange(data, 'filterLastOdo', 0, 1000000) &&
+             isValidOptionalTimestampOrEpoch(data, 'updatedAt');
+    }
+
+    function isValidTrip(data) {
+      let requiredFields = ['id', 'date', 'timestamp', 'distKm', 'elapsedSec'];
+      let allowedFields = [
+        'id', 'date', 'timestamp', 'distKm', 'elapsedSec',
+        'distance', 'duration', 'topSpeed', 'avgSpeed',
+        'topSpeedKmh', 'avgSpeedKmh', 'fuelUsedL', 'fuelStr',
+        'costTaka', 'costStr', 'route', 'synced', 'createdAt'
+      ];
+      return hasRequiredFields(requiredFields) &&
+             hasOnlyAllowedFields(allowedFields) &&
+             isValidString(data.id, 1, 128) &&
+             isValidString(data.date, 1, 64) &&
+             isValidTimestampOrEpoch(data.timestamp) &&
+             isValidNumberRange(data.distKm, 0, 100000) &&
+             isValidNumberRange(data.elapsedSec, 0, 604800) &&
+             isValidOptionalString(data, 'distance', 0, 32) &&
+             isValidOptionalString(data, 'duration', 0, 32) &&
+             isValidOptionalString(data, 'topSpeed', 0, 32) &&
+             isValidOptionalString(data, 'avgSpeed', 0, 32) &&
+             isValidOptionalNumberRange(data, 'topSpeedKmh', 0, 300) &&
+             isValidOptionalNumberRange(data, 'avgSpeedKmh', 0, 300) &&
+             isValidOptionalNumberRange(data, 'fuelUsedL', 0, 500) &&
+             isValidOptionalString(data, 'fuelStr', 0, 32) &&
+             isValidOptionalNumberRange(data, 'costTaka', 0, 100000) &&
+             isValidOptionalString(data, 'costStr', 0, 32) &&
+             (!('route' in data) || (data.route is list && data.route.size() <= 5000)) &&
+             (!('synced' in data) || data.synced is bool) &&
+             isValidOptionalTimestampOrEpoch(data, 'createdAt');
+    }
+
+    function isValidFuelLog(data) {
+      let requiredFields = [
+        'date', 'timestamp', 'amountTaka', 'liters',
+        'fuelType', 'pricePerLiter', 'fullTank'
+      ];
+      let allowedFields = [
+        'date', 'timestamp', 'amountTaka', 'liters',
+        'fuelType', 'pricePerLiter', 'fullTank',
+        'tankMileage', 'odoKm'
+      ];
+      return hasRequiredFields(requiredFields) &&
+             hasOnlyAllowedFields(allowedFields) &&
+             isValidString(data.date, 1, 64) &&
+             isValidTimestampOrEpoch(data.timestamp) &&
+             data.amountTaka is number && data.amountTaka > 0 && data.amountTaka <= 100000 &&
+             data.liters is number && data.liters > 0 && data.liters <= 100 &&
+             isValidString(data.fuelType, 1, 30) &&
+             data.pricePerLiter is number && data.pricePerLiter > 0 && data.pricePerLiter <= 10000 &&
+             data.fullTank is bool &&
+             isValidOptionalNumberRange(data, 'tankMileage', 0, 200) &&
+             isValidOptionalNumberRange(data, 'odoKm', 0, 1000000);
+    }
+
+    function isValidMaintenanceItem(data) {
+      let requiredFields = ['lastOdoKm'];
+      let allowedFields = [
+        'lastOdoKm', 'key', 'name', 'intervalKm',
+        'costTaka', 'updatedAt', 'notes'
+      ];
+      return hasRequiredFields(requiredFields) &&
+             hasOnlyAllowedFields(allowedFields) &&
+             isValidNumberRange(data.lastOdoKm, 0, 1000000) &&
+             isValidOptionalString(data, 'key', 1, 50) &&
+             isValidOptionalString(data, 'name', 1, 64) &&
+             (!('intervalKm' in data) || (data.intervalKm is number && data.intervalKm > 0 && data.intervalKm <= 100000)) &&
+             isValidOptionalNumberRange(data, 'costTaka', 0, 1000000) &&
+             isValidOptionalTimestampOrEpoch(data, 'updatedAt') &&
+             isValidOptionalString(data, 'notes', 0, 500);
+    }
+
+    // ===============================================================
+    // Collection Rules (Per-Rider Isolation)
+    // ===============================================================
+
+    match /users/{userId} {
+      // Rider bike & telemetry settings
+      match /settings/bike {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidBikeSettings(request.resource.data);
+        allow update: if isOwner(userId) && isValidBikeSettings(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Recorded GPS ride trips
+      match /trips/{tripId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidTrip(request.resource.data);
+        allow update: if isOwner(userId) &&
+                         isValidTrip(request.resource.data) &&
+                         areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      // Fuel refill logs
+      match /fuelLogs/{logId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidFuelLog(request.resource.data);
+        allow update: if isOwner(userId) && isValidFuelLog(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // Maintenance interval records
+      match /maintenance/{itemId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidMaintenanceItem(request.resource.data);
+        allow update: if isOwner(userId) && isValidMaintenanceItem(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

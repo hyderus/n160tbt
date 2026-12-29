@@ -161,7 +161,15 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
                 useWideViewPort = true
                 loadWithOverviewMode = true
             }
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    BajajBleService.instance?.let { svc ->
+                        val pending = svc.getPendingUnsyncedTripsJson()
+                        view?.evaluateJavascript("if (window.syncPendingTrips) { window.syncPendingTrips($pending); }", null)
+                    }
+                }
+            }
             webChromeClient = object : WebChromeClient() {
                 override fun onGeolocationPermissionsShowPrompt(
                     origin: String?,
@@ -344,9 +352,10 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         webView.post { webView.evaluateJavascript("if (window.checkTripLocationStatus) { window.checkTripLocationStatus(); }", null) }
         BajajBleService.instance?.let { svc ->
             val snap = svc.getLiveTripSnapshotJson()
+            val pending = svc.getPendingUnsyncedTripsJson()
             webView.post {
                 webView.evaluateJavascript(
-                    "try { if (window.onLiveTripSnapshot) { window.onLiveTripSnapshot($snap); } } catch(e){}",
+                    "try { if (window.onLiveTripSnapshot) { window.onLiveTripSnapshot($snap); } if (window.syncPendingTrips) { window.syncPendingTrips($pending); } } catch(e){}",
                     null
                 )
             }
@@ -818,6 +827,46 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         fun logFuelRefill(amountTaka: Double, liters: Double, fuelType: String, pricePerLiter: Double, fullTank: Boolean, odoOverrideKm: Double): String {
             return BajajBleService.instance?.logFuelRefill(amountTaka, liters, fuelType, pricePerLiter, fullTank, odoOverrideKm)
                 ?: getTelemetryState()
+        }
+
+        @JavascriptInterface
+        fun getPendingUnsyncedTrips(): String {
+            return BajajBleService.instance?.getPendingUnsyncedTripsJson() ?: "[]"
+        }
+
+        @JavascriptInterface
+        fun markTripSynced(tripId: String) {
+            BajajBleService.instance?.markTripSynced(tripId)
+        }
+
+        @JavascriptInterface
+        fun exportJsonBackup(filename: String, jsonContent: String) {
+            runOnUiThread {
+                try {
+                    val safeName = filename.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+                    val dir = java.io.File(cacheDir, "backup").apply { mkdirs() }
+                    val file = java.io.File(dir, if (safeName.endsWith(".json")) safeName else "$safeName.json")
+                    file.writeText(jsonContent, Charsets.UTF_8)
+                    val uri = androidx.core.content.FileProvider.getUriForFile(
+                        this@MainActivity,
+                        "${packageName}.fileprovider",
+                        file
+                    )
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/json"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(shareIntent, "Export Cluster Companion Backup"))
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Backup export failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun importNativeBackup(jsonContent: String) {
+            BajajBleService.instance?.importBackupJson(jsonContent)
         }
 
         @JavascriptInterface
