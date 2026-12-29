@@ -583,16 +583,19 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
         edit.apply()
     }
 
-    fun resetMaintenanceItem(itemKey: String, costTaka: Double) {
+    fun resetMaintenanceItem(itemKey: String, currentOdoKm: Double) {
         val prefs = getPrefs()
-        val odo = prefs.getFloat("virtual_odo_km", 0f)
+        val odo = if (currentOdoKm >= 0.0) currentOdoKm.toFloat() else prefs.getFloat("virtual_odo_km", 0f)
         val key = when (itemKey) {
             "chain" -> "chain_last_odo"
             "oil" -> "oil_last_odo"
             "filter" -> "filter_last_odo"
             else -> return
         }
-        prefs.edit().putFloat(key, odo).apply()
+        prefs.edit()
+            .putFloat("virtual_odo_km", odo)
+            .putFloat(key, odo)
+            .apply()
     }
 
     fun logFuelRefill(amountTaka: Double, liters: Double, fuelType: String, pricePerLiter: Double, fullTank: Boolean, odoOverrideKm: Double): String {
