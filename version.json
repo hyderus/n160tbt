@@ -1,6 +1,6 @@
 {
-  "versionCode": 25,
-  "versionName": "1.3.21",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.21/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.21: Added Rider Name in CT menu; on Bluetooth connect, displays WELCOME BACK (NAME) PLEASE RIDE WITH CAUTION via the cluster Caller ID popup."
+  "versionCode": 26,
+  "versionName": "1.3.22",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.22/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.22: Show Straight until within 300m of a turn, display turn details (e.g. LEFT IN 200 METER) via Caller ID popup until turn completion, and give real phone calls immediate priority with automatic restore when the call ends."
 }

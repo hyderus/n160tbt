@@ -169,8 +169,12 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     private var activeCallerNumber: String = ""
     private var callDisplayStartedAtMs: Long = 0L
     private var callProgressSec: Int = 0
+    private var isRealPhoneCallActive: Boolean = false
+    private var isWelcomeBannerActive: Boolean = false
+    private var activeTbtCallerText: String = ""
     private var welcomeSwitchRunnable: Runnable? = null
     private var welcomeDismissRunnable: Runnable? = null
+    private var endCallResetRunnable: Runnable? = null
 
     val isInPhoneCall: Boolean
         get() = (activeCallState == 1 || activeCallState == 3)
@@ -445,6 +449,13 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     private fun disconnectGattOnly() {
         stopHeartbeat()
         stopTbtRepeating()
+        cancelWelcomeTimers()
+        cancelEndCallReset()
+        activeTbtCallerText = ""
+        isRealPhoneCallActive = false
+        activeCallState = 0
+        activeCallerName = ""
+        activeCallerNumber = ""
         clearGattQueue()
         tbtChar = null
         generalChar = null
@@ -902,10 +913,16 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     }
 
     private fun cancelWelcomeTimers() {
+        isWelcomeBannerActive = false
         welcomeSwitchRunnable?.let { mainHandler.removeCallbacks(it) }
         welcomeSwitchRunnable = null
         welcomeDismissRunnable?.let { mainHandler.removeCallbacks(it) }
         welcomeDismissRunnable = null
+    }
+
+    private fun cancelEndCallReset() {
+        endCallResetRunnable?.let { mainHandler.removeCallbacks(it) }
+        endCallResetRunnable = null
     }
 
     /**
@@ -914,9 +931,12 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
      * and automatically dismisses after ~6.5s.
      */
     fun showWelcomeBanner(name: String) {
+        if (isRealPhoneCallActive || activeTbtCallerText.isNotEmpty()) return
         val clean = name.trim().uppercase()
         if (clean.isEmpty()) return
         cancelWelcomeTimers()
+        cancelEndCallReset()
+        isWelcomeBannerActive = true
         activeCallState = 1 // INCOMING_CALL (Caller ID popup)
         activeCallerName = "WELCOME BACK $clean"
         activeCallerNumber = "PLEASE RIDE WITH CAUTION"
@@ -926,30 +946,98 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         Log.i(TAG, "Showing Welcome Banner on Cluster LCD: WELCOME BACK $clean / PLEASE RIDE WITH CAUTION")
 
         val switchTask = Runnable {
-            if (activeCallState == 1) sendPhoneStatus()
+            if (isWelcomeBannerActive && !isRealPhoneCallActive && activeCallState == 1) {
+                sendPhoneStatus()
+            }
         }
         welcomeSwitchRunnable = switchTask
         mainHandler.postDelayed(switchTask, 3050L)
 
         val dismissTask = Runnable {
             welcomeDismissRunnable = null
-            if (activeCallState == 1) endCall()
+            if (isWelcomeBannerActive && !isRealPhoneCallActive && activeCallState == 1) {
+                isWelcomeBannerActive = false
+                endCall()
+            }
         }
         welcomeDismissRunnable = dismissTask
         mainHandler.postDelayed(dismissTask, 6500L)
     }
 
     /**
+     * Formats a concise uppercase Caller ID turn message (<= 30 bytes) when within 300m of a turn.
+     * Returns empty string for Straight ('G') or distances > 300m.
+     */
+    private fun formatTbtCallerDetail(maneuverChar: Char, distanceMeters: Int, roundaboutExit: Int): String {
+        if (distanceMeters > 300 || maneuverChar == 'G' || maneuverChar == ' ') return ""
+        if (maneuverChar == 'H') {
+            return if (distanceMeters > 0) "ARRIVE IN $distanceMeters METER" else "DESTINATION ARRIVED"
+        }
+        if (maneuverChar == 'B') return "WRONG WAY"
+        val label = when (maneuverChar) {
+            'I' -> "LEFT"
+            'J' -> "RIGHT"
+            'C' -> "BEAR LEFT"
+            'D' -> "BEAR RIGHT"
+            'E' -> "SHARP LEFT"
+            'F' -> "SHARP RIGHT"
+            'Z' -> "KEEP LEFT"
+            'X' -> "KEEP RIGHT"
+            'K' -> "RAMP LEFT"
+            'L' -> "RAMP RIGHT"
+            'O' -> "U TURN LEFT"
+            'P' -> "U TURN RIGHT"
+            'Q' -> "FORK LEFT"
+            'R' -> "FORK RIGHT"
+            'N', 'U' -> if (roundaboutExit > 0) "EXIT $roundaboutExit" else "ROUNDABOUT"
+            'V' -> "MERGE"
+            'Y' -> "FERRY"
+            'T' -> "TRAIN"
+            else -> return ""
+        }
+        return if (distanceMeters > 0) "$label IN $distanceMeters METER" else "$label NOW"
+    }
+
+    private fun updateTbtCallerId(detail: String) {
+        val prev = activeTbtCallerText
+        activeTbtCallerText = detail
+        if (isRealPhoneCallActive) {
+            // Real phone call has strict priority; do not overwrite active call Caller ID
+            return
+        }
+        if (detail.isNotEmpty()) {
+            cancelWelcomeTimers()
+            cancelEndCallReset()
+            val changed = (detail != prev || activeCallState != 1 || activeCallerName != detail)
+            activeCallState = 1
+            activeCallerName = detail
+            activeCallerNumber = ""
+            if (prev.isEmpty()) {
+                callProgressSec = 0
+                callDisplayStartedAtMs = System.currentTimeMillis()
+            }
+            if (changed) {
+                sendPhoneStatus()
+            }
+        } else if (prev.isNotEmpty() && !isWelcomeBannerActive && activeCallState == 1) {
+            // Turn completed or moved back > 300m -> dismiss Caller ID popup
+            endCall()
+        }
+    }
+
+    /**
      * Real-time Phone Call State handler:
-     * Shows Caller Name for 3s and Caller Number for 3s (alternating), or Number only if no Caller Name.
+     * Immediately overrides any cluster banner/TBT Caller ID; restores normal state when call ends.
      */
     fun onPhoneCallStateChanged(callState: Int, callerName: String, callerNumber: String) {
         cancelWelcomeTimers()
+        cancelEndCallReset()
         if (callState == 0 || callState == 4) {
-            if (activeCallState != 0) endCall()
+            if (isRealPhoneCallActive || activeCallState != 0) endCall()
             return
         }
-        val wasIdle = (activeCallState == 0 || activeCallState == 4)
+        val wasIdle = (!isRealPhoneCallActive && (activeCallState == 0 || activeCallState == 4))
+        isRealPhoneCallActive = true
         activeCallState = callState
         if (callerName.isNotBlank()) activeCallerName = callerName.trim()
         if (callerNumber.isNotBlank()) activeCallerNumber = callerNumber.trim()
@@ -967,6 +1055,8 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
      */
     fun simulateIncomingCall(callerName: String) {
         cancelWelcomeTimers()
+        cancelEndCallReset()
+        isRealPhoneCallActive = true
         activeCallState = 1 // INCOMING_CALL
         activeCallerName = callerName
         activeCallerNumber = ""
@@ -981,6 +1071,8 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
      */
     fun simulateActiveCall(callerName: String) {
         cancelWelcomeTimers()
+        cancelEndCallReset()
+        isRealPhoneCallActive = true
         activeCallState = 3 // ACTIVE_CALL
         activeCallerName = callerName
         activeCallerNumber = ""
@@ -991,22 +1083,37 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
 
     /**
      * End Current Call:
-     * Sends END_CALL frame (state=4), then reverts to NO_CALL (state=0).
+     * Sends END_CALL frame (state=4), then reverts to NO_CALL (state=0) or resumes TBT Caller ID if in a turn.
      */
     fun endCall() {
         cancelWelcomeTimers()
+        cancelEndCallReset()
+        isRealPhoneCallActive = false
         activeCallState = 4 // END_CALL
         sendPhoneStatus()
         Log.i(TAG, "Ended Call on Cluster LCD")
 
-        mainHandler.postDelayed({
-            activeCallState = 0 // NO_CALL
-            activeCallerName = ""
-            activeCallerNumber = ""
-            callDisplayStartedAtMs = 0L
-            callProgressSec = 0
-            sendPhoneStatus()
-        }, 1200)
+        val resetTask = Runnable {
+            endCallResetRunnable = null
+            if (isRealPhoneCallActive) return@Runnable
+            if (activeTbtCallerText.isNotEmpty()) {
+                activeCallState = 1
+                activeCallerName = activeTbtCallerText
+                activeCallerNumber = ""
+                callDisplayStartedAtMs = System.currentTimeMillis()
+                callProgressSec = 0
+                sendPhoneStatus()
+            } else {
+                activeCallState = 0 // NO_CALL
+                activeCallerName = ""
+                activeCallerNumber = ""
+                callDisplayStartedAtMs = 0L
+                callProgressSec = 0
+                sendPhoneStatus()
+            }
+        }
+        endCallResetRunnable = resetTask
+        mainHandler.postDelayed(resetTask, 1200)
     }
 
     /**
@@ -1058,7 +1165,9 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         totalDistanceMeters: Int = 0,
         etaMinutes: Int = 15
     ) {
-        val mChar = resolveManeuverChar(maneuver)
+        val rawChar = resolveManeuverChar(maneuver)
+        // Only show turn signals when within 300m; otherwise show Straight ('G')
+        val mChar = if (distanceMeters > 300 && rawChar != 'B') 'G' else rawChar
         activeManeuverChar = mChar
         activeDistanceMeters = distanceMeters
         activeStreetName = streetName
@@ -1068,6 +1177,9 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
 
         sendTurnByTurnRaw(mChar, distanceMeters, streetName, roundaboutExit, activeTotalDistanceMeters, activeEtaMinutes)
         startTbtRepeating()
+
+        val callerDetail = formatTbtCallerDetail(mChar, distanceMeters, roundaboutExit)
+        updateTbtCallerId(callerDetail)
     }
 
     fun sendTurnByTurn(maneuverId: Int, distanceMeters: Int, streetName: String) {
@@ -1204,6 +1316,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         activeDistanceMeters = 0
         activeStreetName = ""
         activeRoundaboutExit = 0
+        updateTbtCallerId("")
         val char = tbtChar ?: return
 
         // 48-byte clear frame (packet[0] = 0x00 NAV OFF)
