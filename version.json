@@ -1,6 +1,6 @@
 {
-  "versionCode": 37,
-  "versionName": "1.3.33",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.33/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.33: Standardized duration and fuel/cost pills in Ride History to exact 118x26px dimensions."
+  "versionCode": 38,
+  "versionName": "1.3.34",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.34/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.34: Added Last Service (km) input alongside auto-updating Current Bike Odo with Edit unlock in Maintenance modal."
 }

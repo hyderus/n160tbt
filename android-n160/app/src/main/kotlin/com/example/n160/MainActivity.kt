@@ -824,8 +824,8 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         }
 
         @JavascriptInterface
-        fun resetMaintenanceItem(itemKey: String, currentOdoKm: Double) {
-            BajajBleService.instance?.resetMaintenanceItem(itemKey, currentOdoKm)
+        fun resetMaintenanceItem(itemKey: String, currentOdoKm: Double, lastServiceOdoKm: Double) {
+            BajajBleService.instance?.resetMaintenanceItem(itemKey, currentOdoKm, lastServiceOdoKm)
         }
 
         @JavascriptInterface

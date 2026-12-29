@@ -586,9 +586,10 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
         edit.apply()
     }
 
-    fun resetMaintenanceItem(itemKey: String, currentOdoKm: Double) {
+    fun resetMaintenanceItem(itemKey: String, currentOdoKm: Double, lastServiceOdoKm: Double) {
         val prefs = getPrefs()
         val odo = if (currentOdoKm >= 0.0) currentOdoKm.toFloat() else prefs.getFloat("virtual_odo_km", 0f)
+        val lastSvc = if (lastServiceOdoKm >= 0.0) lastServiceOdoKm.toFloat() else odo
         val key = when (itemKey) {
             "chain" -> "chain_last_odo"
             "oil" -> "oil_last_odo"
@@ -597,7 +598,7 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
         }
         prefs.edit()
             .putFloat("virtual_odo_km", odo)
-            .putFloat(key, odo)
+            .putFloat(key, lastSvc)
             .apply()
     }
 
