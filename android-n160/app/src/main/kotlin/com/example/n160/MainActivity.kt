@@ -162,6 +162,17 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
                 loadWithOverviewMode = true
             }
             webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
+                    val url = request?.url?.toString() ?: return false
+                    if (url.startsWith("https://www.google.com/maps") || url.startsWith("https://maps.google.com") || url.startsWith("geo:") || url.startsWith("intent:")) {
+                        try {
+                            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                        } catch (_: Exception) {}
+                        return true
+                    }
+                    return false
+                }
+
                 override fun onPageFinished(view: WebView?, url: String?) {
                     super.onPageFinished(view, url)
                     BajajBleService.instance?.let { svc ->
@@ -877,6 +888,15 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         @JavascriptInterface
         fun importNativeBackup(jsonContent: String) {
             BajajBleService.instance?.importBackupJson(jsonContent)
+        }
+
+        @JavascriptInterface
+        fun openExternalUrl(url: String) {
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                } catch (_: Exception) {}
+            }
         }
 
         @JavascriptInterface

@@ -1,6 +1,6 @@
 {
-  "versionCode": 43,
-  "versionName": "1.3.39",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.39/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.39: Fixed uniform map aspect ratio in offline SVG Route Preview, eliminated manual Stop & Save duplicate trip saving, and formatted legacy ride logs as start - end time."
+  "versionCode": 44,
+  "versionName": "1.3.40",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.40/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.40: Added bundled offline Leaflet.js + theme-aware CartoDB street maps with automatic offline SVG fallback, round Liquid Glass Route & Open in Google Maps buttons beside Top Speed."
 }

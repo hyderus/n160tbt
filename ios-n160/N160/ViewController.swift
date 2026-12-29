@@ -73,7 +73,7 @@ class ViewController: UIViewController, WKScriptMessageHandler, WKNavigationDele
                 window.webkit.messageHandlers.iosBle.postMessage({ action: 'launchCameraScan', docKey: docKey, side: side });
             },
             getAppVersionName: function() {
-                return '1.3.39';
+                return '1.3.40';
             },
             getAppVersionCode: function() {
                 return 9;
@@ -115,6 +115,16 @@ class ViewController: UIViewController, WKScriptMessageHandler, WKNavigationDele
         } else if let indexUrl = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
             webView.loadFileURL(indexUrl, allowingReadAccessTo: indexUrl.deletingLastPathComponent())
         }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        if let url = navigationAction.request.url,
+           url.absoluteString.hasPrefix("https://www.google.com/maps") || url.absoluteString.hasPrefix("https://maps.google.com") {
+            UIApplication.shared.open(url)
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
     }
 
     // MARK: - Script Message Handler (Calls from JS)
@@ -384,7 +394,7 @@ class ViewController: UIViewController, WKScriptMessageHandler, WKNavigationDele
                 return
             }
             let currentCode = 9
-            let currentName = "1.3.39"
+            let currentName = "1.3.40"
             DispatchQueue.main.async {
                 if serverCode > currentCode {
                     let notes = (json["releaseNotes"] as? String ?? "").replacingOccurrences(of: "'", with: "\\'").replacingOccurrences(of: "\n", with: " ")
