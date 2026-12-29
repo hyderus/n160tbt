@@ -1,6 +1,6 @@
 {
-  "versionCode": 34,
-  "versionName": "1.3.30",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.30/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.30: Polished Trips header pill sizing/spacing, removed Odo/Delete button borders and Standby badge, formatted ride log timestamps as date start - end, and added Save/Edit lock toggle for CT Rider Name."
+  "versionCode": 35,
+  "versionName": "1.3.31",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.31/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.31: Replaced Odo and Delete buttons with borderless span triggers (zero native button box) and compact fuel icon + '+' pill."
 }
