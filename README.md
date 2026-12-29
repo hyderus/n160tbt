@@ -19,9 +19,13 @@ A dedicated, modern Android & iOS companion app for the **Bajaj Pulsar N160 USD 
   - Translates all 22 official maneuver icons (straight, turn right/left, sharp/slight turns, U-turn, roundabouts with exit numbers, highway ramp/fork) plus live ETD & ETA directly into cluster display packets.
   - **300m Turn Threshold & Caller ID Turn Details:** Keeps the cluster displaying **Straight** when an upcoming turn is more than 300m away, switches to the turn icon once within 300m, and shows live distance prompts (e.g. `LEFT IN 200 METER`, `LEFT IN 150 METER`) on the Caller ID popup until the turn completes.
 
-- **Automatic GPS Ride Tracker:**
-  - Native background `LocationManager` tracking inside the foreground service (`connectedDevice|location`) records distance, duration, top speed, and average speed even when Google Maps is on screen or the display is locked.
-  - Dynamically shows `Tracking` while Google Maps TBT is active and warns if Location permission or GPS is disabled.
+- **Automatic GPS Ride Tracker, Fuel & Maintenance:**
+  - **3-State Trip Lifecycle (`TRACKING` → `PAUSED` 4m grace → `FINALIZED`)** inside `BajajBleService` with ghost-trip filtering (`< 0.2 km` / `< 60s`).
+  - **Anti-Spike Speed & Moving Average:** Drops `accuracy > 20m` fixes, treats `< 3 km/h` as stationary, rejects `> 15 km/h/s` spikes, smooths top speed over a 3-sample rolling average, and tracks **Moving Avg Speed** separately from stops.
+  - **Fuel, Cost (`৳`) & Bike Calibration:** Live & per-ride fuel/cost calculation with custom fuel price (`৳/L`), custom average mileage (`km/L`), and optional 70/30 weighted full-tank auto-calibration.
+  - **Distance-Based Maintenance Alerts:** Virtual odometer tracking for **Chain Lube** (500 km), **Engine Oil** (2,500 km), and **Air Filter** (6,000 km) with once-daily cluster startup alerts (`LUBE CHAIN DUE`, `OIL CHANGE DUE`, `SERVICE CHECK`).
+  - **Offline SVG Route Polyline & GPX Export:** Renders an offline route preview on each ride card and exports `.gpx` tracks.
+  - **Offline-First Firebase Sync & JSON Backup:** Works 100% offline in Guest Mode, syncs via Email/Password + Firestore `persistentLocalCache()` when online, and supports 1-tap Export/Import JSON backup.
 
 - **Liquid Glass UI & Offline Assets:**
   - Frosted translucent Liquid Glass cards, modals, buttons, and a 60fps draggable/scrubbable bottom navigation dock (`Cluster Link`, `Maps`, `Trips`, `CT`).
@@ -38,7 +42,7 @@ A dedicated, modern Android & iOS companion app for the **Bajaj Pulsar N160 USD 
 
 ## 📦 Direct Downloads & Releases
 
-- **Android (Direct Install):** [`n160.apk`](n160.apk) (Compiled with SDK 36, Version 1.3.23)
+- **Android (Direct Install):** [`n160.apk`](n160.apk) (Compiled with SDK 36, Version 1.3.30)
 - **iPhone / iOS (Sideloadable):** [`n160.ipa`](https://github.com/hyderus/n160tbt/releases) (Built via GitHub Actions cloud runner)
 
 ### 📲 Installing on iPhone with Sideloadly (Free & Easy):
@@ -52,7 +56,8 @@ A dedicated, modern Android & iOS companion app for the **Bajaj Pulsar N160 USD 
 ## 🛠 Project Structure
 
 ```
-├── n160.apk                       # Signed Android Release APK (v1.3.23)
+├── n160.apk                       # Signed Android Release APK (v1.3.30)
+├── firestore.rules                # Per-rider Firebase Firestore Security Rules
 ├── version.json                   # OTA update manifest checked by AppUpdateManager
 ├── index.html                     # Responsive Liquid Glass dashboard web view
 ├── n160.html                      # Synced dashboard copy

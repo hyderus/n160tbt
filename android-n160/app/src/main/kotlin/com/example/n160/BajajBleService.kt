@@ -492,7 +492,10 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
             .apply()
 
         val now = Date()
-        val dateStr = SimpleDateFormat("d MMM, hh:mm a", Locale.US).format(now)
+        val startDate = if (tripStartTimeMs > 0L) Date(tripStartTimeMs) else now
+        val startStr = SimpleDateFormat("d MMM, h:mm a", Locale.US).format(startDate)
+        val endStr = SimpleDateFormat("h:mm a", Locale.US).format(now)
+        val dateStr = "$startStr - $endStr"
         val mins = elapsedSec / 60
         val secs = elapsedSec % 60
         val durStr = if (mins > 0) "${mins}m ${secs}s" else "${secs}s"
