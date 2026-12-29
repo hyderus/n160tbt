@@ -1,6 +1,6 @@
 {
-  "versionCode": 35,
-  "versionName": "1.3.31",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.31/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.31: Replaced Odo and Delete buttons with borderless span triggers (zero native button box) and compact fuel icon + '+' pill."
+  "versionCode": 36,
+  "versionName": "1.3.32",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.32/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.32: Enforced exact identical width, height, and spacing across all 3 Maintenance Health cards."
 }
