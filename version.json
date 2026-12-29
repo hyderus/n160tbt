@@ -1,6 +1,6 @@
 {
-  "versionCode": 31,
-  "versionName": "1.3.27",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.27/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.27: Refactored Trips UI & modals to dark Liquid Glass matching the bottom dock, moved Cloud Sync & JSON Backup into Sync & Backup modal, and added custom fuel price & mileage calibration."
+  "versionCode": 32,
+  "versionName": "1.3.28",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.28/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.28: Made Trips tab, Maintenance cards, Ride History, and Modals theme-aware for Light & Dark modes with polished baseline alignment, icon spacing, and progress tracks."
 }

@@ -40,31 +40,100 @@
       font-family: 'Chakra Petch', sans-serif;
     }
 
+    :root {
+      --text-primary: #0f172a;
+      --text-muted: #475569;
+      --glass-card-bg: rgba(255, 255, 255, 0.65);
+      --glass-card-border: rgba(255, 255, 255, 0.8);
+      --glass-card-top-border: rgba(255, 255, 255, 0.95);
+      --glass-card-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --glass-inset-bg: rgba(15, 23, 42, 0.05);
+      --glass-inset-border: rgba(15, 23, 42, 0.08);
+      --glass-modal-bg: rgba(255, 255, 255, 0.88);
+      --glass-modal-border: rgba(15, 23, 42, 0.10);
+      --glass-input-bg: rgba(15, 23, 42, 0.06);
+      --glass-divider: rgba(15, 23, 42, 0.12);
+      --glass-pill-bg: rgba(15, 23, 42, 0.06);
+      --glass-pill-hover: rgba(15, 23, 42, 0.11);
+      --glass-track-bg: rgba(15, 23, 42, 0.08);
+      --accent-text: #0891b2;
+      --accent-pill-bg: rgba(6, 182, 212, 0.14);
+      --accent-pill-border: rgba(8, 145, 178, 0.28);
+    }
+
+    html.dark {
+      --text-primary: #f8fafc;
+      --text-muted: #94a3b8;
+      --glass-card-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025));
+      --glass-card-border: rgba(255, 255, 255, 0.08);
+      --glass-card-top-border: rgba(255, 255, 255, 0.18);
+      --glass-card-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      --glass-inset-bg: rgba(0, 0, 0, 0.25);
+      --glass-inset-border: rgba(255, 255, 255, 0.05);
+      --glass-modal-bg: rgba(12, 19, 24, 0.88);
+      --glass-modal-border: rgba(255, 255, 255, 0.10);
+      --glass-input-bg: rgba(255, 255, 255, 0.08);
+      --glass-divider: rgba(255, 255, 255, 0.10);
+      --glass-pill-bg: rgba(255, 255, 255, 0.10);
+      --glass-pill-hover: rgba(255, 255, 255, 0.15);
+      --glass-track-bg: rgba(255, 255, 255, 0.10);
+      --accent-text: #22d3ee;
+      --accent-pill-bg: rgba(6, 182, 212, 0.16);
+      --accent-pill-border: rgba(34, 211, 238, 0.28);
+    }
+
     .liquid-card {
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.025) 100%);
+      background: var(--glass-card-bg);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      border: 1px solid var(--glass-card-border);
+      border-top: 1px solid var(--glass-card-top-border);
       border-radius: 22px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      box-shadow: var(--glass-card-shadow);
+      color: var(--text-primary);
     }
 
     .liquid-inset {
-      background: rgba(0, 0, 0, 0.25);
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: var(--glass-inset-bg);
+      border: 1px solid var(--glass-inset-border);
       border-radius: 16px;
     }
 
     .liquid-modal {
-      background: rgba(12, 19, 24, 0.88);
+      background: var(--glass-modal-bg);
       backdrop-filter: blur(28px);
       -webkit-backdrop-filter: blur(28px);
-      border: 1px solid rgba(255, 255, 255, 0.10);
-      border-top: 1px solid rgba(255, 255, 255, 0.24);
+      border: 1px solid var(--glass-modal-border);
+      border-top: 1px solid var(--glass-card-top-border);
       border-radius: 28px;
-      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.24);
+      color: var(--text-primary);
     }
+
+    .liquid-input {
+      background: var(--glass-input-bg);
+      border: 1px solid var(--glass-divider);
+      color: var(--text-primary);
+    }
+
+    .liquid-pill {
+      background: var(--glass-pill-bg);
+      color: var(--text-primary);
+    }
+
+    .liquid-pill:hover {
+      background: var(--glass-pill-hover);
+    }
+
+    .liquid-accent-pill {
+      background: var(--accent-pill-bg);
+      border: 1px solid var(--accent-pill-border);
+      color: var(--accent-text);
+    }
+
+    .t-primary { color: var(--text-primary); }
+    .t-muted { color: var(--text-muted); }
+    .t-accent { color: var(--accent-text); }
 
     /* Liquid Glass Bottom Navigation (Refractive Frosted Capsule + Specular Lens) */
     .liquid-glass-nav {
@@ -418,7 +487,7 @@
       <!-- Check for Version Update Button -->
       <button onclick="triggerCheckUpdate(true)" id="app-update-btn" title="Check for Updates" class="relative px-2.5 py-1.5 rounded-xl bg-[#ede9df] hover:bg-[#e4dfd3] dark:bg-[#0f131a] dark:hover:bg-[#161c28] text-slate-800 dark:text-slate-200 border border-[#dcd6c8] dark:border-[#22293a] text-xs font-bold font-mono transition flex items-center space-x-1.5 shadow-sm active:scale-95">
         <img src="data:image/png;base64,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" alt="Update" style="width: 18px; height: 18px; min-width: 18px; min-height: 18px; object-fit: contain; display: inline-block; vertical-align: middle;" />
-        <span id="app-version-badge" class="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300">v1.3.27</span>
+        <span id="app-version-badge" class="text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300">v1.3.28</span>
         <!-- Glowing green/cyan badge dot when update is detected -->
         <span id="update-badge-dot" class="hidden absolute -top-1 -right-1 flex h-3 w-3">
           <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -565,30 +634,30 @@
       <div class="liquid-card p-4 sm:p-5 space-y-4">
 
         <div class="flex justify-between items-center gap-2">
-          <h3 class="text-sm sm:text-base font-bold text-white flex items-center space-x-2">
-            <i data-lucide="compass" class="w-4 h-4 text-cyan-400"></i>
+          <h3 class="text-sm sm:text-base font-bold t-primary flex items-center gap-2">
+            <i data-lucide="compass" class="w-4 h-4 t-accent"></i>
             <span id="trips-hero-title">This Month Summary</span>
           </h3>
-          <div class="flex items-center space-x-1.5">
-            <button onclick="openFuelModal()" class="px-3 py-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/30 text-cyan-300 text-[11px] font-semibold transition flex items-center space-x-1">
-              <i data-lucide="fuel" class="w-3 h-3"></i>
+          <div class="flex items-center gap-1.5">
+            <button onclick="openFuelModal()" class="liquid-accent-pill px-3 py-1.5 rounded-full text-[11px] font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="fuel" class="w-3.5 h-3.5"></i>
               <span>+ Log Fuel</span>
             </button>
-            <button onclick="openBikeCalibrationModal()" class="p-1.5 rounded-full bg-white/10 hover:bg-white/15 text-white/80 transition" title="Bike Calibration">
-              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            <button onclick="openBikeCalibrationModal()" class="liquid-pill p-1.5 rounded-full transition" title="Bike Calibration">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 t-muted"></i>
             </button>
-            <button onclick="openSyncBackupModal()" class="p-1.5 rounded-full bg-white/10 hover:bg-white/15 text-white/80 transition" title="Sync & Backup">
-              <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+            <button onclick="openSyncBackupModal()" class="liquid-pill p-1.5 rounded-full transition" title="Sync & Backup">
+              <i data-lucide="cloud" class="w-3.5 h-3.5 t-muted"></i>
             </button>
           </div>
         </div>
 
         <!-- Location Permission / GPS Warning Banner -->
-        <div id="trips-location-warning" class="hidden space-y-2 p-3 rounded-2xl bg-amber-500/15 border border-amber-400/30">
-          <p class="text-[11px] text-amber-200">
+        <div id="trips-location-warning" class="hidden space-y-2 p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30">
+          <p class="text-[11px] text-amber-700 dark:text-amber-200">
             Location permission or GPS is disabled — trip distance, top speed &amp; avg speed may not function properly.
           </p>
-          <button onclick="requestTripLocationAccess()" class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center space-x-1.5 transition">
+          <button onclick="requestTripLocationAccess()" class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition">
             <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
             <span>Enable Location for Trip Logs</span>
           </button>
@@ -597,56 +666,56 @@
         <!-- Disconnected: This Month 3-Column Summary -->
         <div id="trips-hero-summary" class="grid grid-cols-3 gap-2.5">
           <div class="liquid-inset p-3 text-center">
-            <div class="text-[10px] text-white/60 uppercase tracking-wider font-semibold">Total km</div>
-            <div id="summary-total-km" class="text-base sm:text-lg font-bold font-mono tabular-nums text-white mt-1">0.0 km</div>
+            <div class="text-[10px] t-muted uppercase tracking-wider font-semibold leading-4">Total km</div>
+            <div id="summary-total-km" class="text-base sm:text-lg font-bold font-mono tabular-nums t-primary mt-1">0.0 km</div>
           </div>
           <div class="liquid-inset p-3 text-center">
-            <div class="text-[10px] text-white/60 uppercase tracking-wider font-semibold">Total &#2547; Spent</div>
-            <div id="summary-total-cost" class="text-base sm:text-lg font-bold font-mono tabular-nums text-white mt-1">&#2547;0</div>
+            <div class="text-[10px] t-muted uppercase tracking-wider font-semibold leading-4">Total &#2547; Spent</div>
+            <div id="summary-total-cost" class="text-base sm:text-lg font-bold font-mono tabular-nums t-primary mt-1">&#2547;0</div>
           </div>
-          <div onclick="openBikeCalibrationModal()" class="liquid-inset p-3 text-center cursor-pointer hover:bg-white/5 transition">
-            <div class="text-[10px] text-white/60 uppercase tracking-wider font-semibold flex items-center justify-center space-x-1">
+          <div onclick="openBikeCalibrationModal()" class="liquid-inset p-3 text-center cursor-pointer transition">
+            <div class="text-[10px] t-muted uppercase tracking-wider font-semibold leading-4 inline-flex items-center justify-center gap-1">
               <span>Avg km/L</span>
-              <i data-lucide="pencil" class="w-2.5 h-2.5 text-cyan-400"></i>
+              <i data-lucide="pencil" class="w-3.5 h-3.5 opacity-60"></i>
             </div>
-            <div id="summary-avg-mileage" class="text-base sm:text-lg font-bold font-mono tabular-nums text-cyan-400 mt-1">45.0</div>
+            <div id="summary-avg-mileage" class="text-base sm:text-lg font-bold font-mono tabular-nums t-accent mt-1">45.0</div>
           </div>
         </div>
 
         <!-- Connected & Riding: Live Telemetry Gauges -->
         <div id="trips-hero-live" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div class="liquid-inset p-3 text-center">
-            <div class="text-[10px] text-white/60 uppercase tracking-wider font-semibold">Distance</div>
-            <div id="hud-trip-dist" class="text-lg font-bold font-mono tabular-nums text-white mt-1">0.0 km</div>
+            <div class="text-[10px] t-muted uppercase tracking-wider font-semibold">Distance</div>
+            <div id="hud-trip-dist" class="text-lg font-bold font-mono tabular-nums t-primary mt-1">0.0 km</div>
           </div>
           <div class="liquid-inset p-3 text-center">
-            <div class="text-[10px] text-white/60 uppercase tracking-wider font-semibold">Speed</div>
-            <div id="hud-trip-speed" class="text-lg font-bold font-mono tabular-nums text-cyan-400 mt-1">0 km/h</div>
+            <div class="text-[10px] t-muted uppercase tracking-wider font-semibold">Speed</div>
+            <div id="hud-trip-speed" class="text-lg font-bold font-mono tabular-nums t-accent mt-1">0 km/h</div>
           </div>
           <div class="liquid-inset p-3 text-center">
-            <div class="text-[10px] text-white/60 uppercase tracking-wider font-semibold">Live Cost</div>
-            <div id="hud-trip-cost" class="text-lg font-bold font-mono tabular-nums text-white mt-1">&#2547;0</div>
+            <div class="text-[10px] t-muted uppercase tracking-wider font-semibold">Live Cost</div>
+            <div id="hud-trip-cost" class="text-lg font-bold font-mono tabular-nums t-primary mt-1">&#2547;0</div>
           </div>
           <div class="liquid-inset p-3 text-center">
-            <div class="text-[10px] text-white/60 uppercase tracking-wider font-semibold">Top / Dur</div>
-            <div class="text-sm font-bold font-mono tabular-nums text-white mt-1.5"><span id="hud-trip-top">0 km/h</span> &bull; <span id="hud-trip-dur">00:00</span></div>
+            <div class="text-[10px] t-muted uppercase tracking-wider font-semibold">Top / Dur</div>
+            <div class="text-sm font-bold font-mono tabular-nums t-primary mt-1.5"><span id="hud-trip-top">0 km/h</span> &bull; <span id="hud-trip-dur">00:00</span></div>
           </div>
         </div>
 
         <!-- Bottom Action Bar -->
-        <div class="flex flex-wrap justify-between items-center gap-2 pt-2.5 border-t border-white/10">
-          <div class="flex items-center space-x-3 text-[11px] text-white/60">
-            <span>Moving Avg: <strong id="hud-trip-avg" class="font-mono tabular-nums text-white">0 km/h</strong></span>
-            <button onclick="openOdoPrompt()" class="underline decoration-dotted hover:text-cyan-400 transition">
-              Odo: <strong id="summary-odo-km" class="font-mono tabular-nums text-white">0 km</strong>
+        <div class="flex flex-wrap justify-between items-center gap-2 pt-2.5" style="border-top: 1px solid var(--glass-divider);">
+          <div class="flex items-center gap-3 text-[11px] t-muted">
+            <span>Moving Avg: <strong id="hud-trip-avg" class="font-mono tabular-nums t-primary">0 km/h</strong></span>
+            <button onclick="openOdoPrompt()" class="underline decoration-dotted transition">
+              Odo: <strong id="summary-odo-km" class="font-mono tabular-nums t-primary">0 km</strong>
             </button>
           </div>
-          <div class="flex items-center space-x-2">
-            <div id="live-trip-badge" class="px-2.5 py-1 rounded-full bg-white/10 text-[10px] font-semibold text-white/70 flex items-center space-x-1.5">
-              <span id="live-trip-dot" class="w-2 h-2 rounded-full bg-white/40"></span>
+          <div class="flex items-center gap-2">
+            <div id="live-trip-badge" class="liquid-pill px-2.5 py-1 rounded-full text-[10px] font-semibold t-muted flex items-center gap-1.5">
+              <span id="live-trip-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
               <span id="live-trip-status">Standby</span>
             </div>
-            <button onclick="manualToggleTrip()" id="btn-manual-trip" class="px-3 py-1 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/30 text-cyan-300 font-semibold text-[11px] transition">
+            <button onclick="manualToggleTrip()" id="btn-manual-trip" class="liquid-accent-pill px-3 py-1 rounded-full font-semibold text-[11px] transition">
               Start Trip
             </button>
           </div>
@@ -657,10 +726,10 @@
       <!-- 2. Maintenance Health Strip (Horizontal Scrollable Pills) -->
       <div class="space-y-2">
         <div class="flex justify-between items-center px-1">
-          <span class="text-xs font-semibold text-white/80 tracking-wide">Maintenance Health</span>
-          <span class="text-[10px] text-white/50">Tap card to reset</span>
+          <span class="text-xs font-semibold t-primary">Maintenance Health</span>
+          <span class="text-[10px] t-muted">Tap card to reset</span>
         </div>
-        <div id="maint-health-strip" class="flex space-x-3 overflow-x-auto pb-1 no-scrollbar">
+        <div id="maint-health-strip" class="flex gap-3 overflow-x-auto pb-1 no-scrollbar">
           <!-- Populated dynamically by renderMaintenanceStrip() -->
         </div>
       </div>
@@ -668,64 +737,64 @@
       <!-- 3. Trip History Feed (Liquid Glass Cards) -->
       <div class="space-y-2.5">
         <div class="flex justify-between items-center px-1">
-          <span class="text-xs font-semibold text-white/80 tracking-wide">Ride History</span>
-          <span id="trips-count-badge" class="text-[11px] font-mono tabular-nums text-white/50">0 rides</span>
+          <span class="text-xs font-semibold t-primary">Ride History</span>
+          <span id="trips-count-badge" class="text-[11px] font-mono tabular-nums t-muted">0 rides</span>
         </div>
         <div id="trip-logs-feed" class="space-y-2.5">
-          <div class="liquid-card p-5 text-center text-xs text-white/50">
+          <div class="liquid-card p-5 text-center text-xs t-muted">
             No recorded trips yet. Ride with Bluetooth connected to log data.
           </div>
         </div>
       </div>
 
-      <!-- Quick "+ Log Fuel" Bottom-Sheet Modal (Dark Frosted Glass, h-auto) -->
-      <div id="fuel-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-3">
+      <!-- Quick "+ Log Fuel" Bottom-Sheet Modal -->
+      <div id="fuel-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-3">
         <div class="w-full max-w-md h-auto liquid-modal p-5 space-y-4">
           <div class="flex justify-between items-center">
-            <h4 class="text-sm font-bold text-white flex items-center space-x-2">
-              <i data-lucide="fuel" class="w-4 h-4 text-cyan-400"></i>
+            <h4 class="text-sm font-bold t-primary flex items-center gap-2">
+              <i data-lucide="fuel" class="w-4 h-4 t-accent"></i>
               <span>Log Fuel Refill</span>
             </h4>
-            <button onclick="closeFuelModal()" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-white/80 text-xs transition">Close</button>
+            <button onclick="closeFuelModal()" class="liquid-pill px-2.5 py-1 rounded-full text-xs transition">Close</button>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="fuel-type-octane" onclick="selectFuelPreset('Octane', 165)" class="py-2 rounded-2xl border border-cyan-400/40 bg-cyan-500/20 text-cyan-300 font-semibold text-xs transition">
+            <button type="button" id="fuel-type-octane" onclick="selectFuelPreset('Octane', 165)" class="liquid-accent-pill py-2 rounded-2xl font-semibold text-xs transition">
               Octane (&#2547;165/L)
             </button>
-            <button type="button" id="fuel-type-petrol" onclick="selectFuelPreset('Petrol', 160)" class="py-2 rounded-2xl border border-white/10 bg-white/5 text-white/70 font-semibold text-xs transition">
+            <button type="button" id="fuel-type-petrol" onclick="selectFuelPreset('Petrol', 160)" class="liquid-pill py-2 rounded-2xl font-semibold text-xs t-muted transition">
               Petrol (&#2547;160/L)
             </button>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-medium text-slate-300 mb-1">Amount (&#2547;)</label>
-              <input id="fuel-amount-input" type="number" step="any" placeholder="500" oninput="onFuelAmountChanged()" class="w-full px-3 py-2 rounded-2xl bg-white/10 border border-white/15 text-sm font-bold font-mono tabular-nums text-white placeholder-white/40 focus:outline-none focus:border-cyan-400/60" />
+              <label class="block text-[11px] font-medium t-muted mb-1">Amount (&#2547;)</label>
+              <input id="fuel-amount-input" type="number" step="any" placeholder="500" oninput="onFuelAmountChanged()" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm font-bold font-mono tabular-nums focus:outline-none" />
             </div>
             <div>
-              <label class="block text-[11px] font-medium text-slate-300 mb-1">Liters (L)</label>
-              <input id="fuel-liters-input" type="number" step="0.01" placeholder="3.03" oninput="onFuelLitersChanged()" class="w-full px-3 py-2 rounded-2xl bg-white/10 border border-white/15 text-sm font-bold font-mono tabular-nums text-white placeholder-white/40 focus:outline-none focus:border-cyan-400/60" />
+              <label class="block text-[11px] font-medium t-muted mb-1">Liters (L)</label>
+              <input id="fuel-liters-input" type="number" step="0.01" placeholder="3.03" oninput="onFuelLitersChanged()" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm font-bold font-mono tabular-nums focus:outline-none" />
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3 items-center">
             <div>
-              <label class="block text-[11px] font-medium text-slate-300 mb-1">Price / L (&#2547;)</label>
-              <input id="fuel-price-input" type="number" step="0.5" value="165" oninput="onFuelAmountChanged()" class="w-full px-3 py-2 rounded-2xl bg-white/10 border border-white/15 text-xs font-mono tabular-nums text-white focus:outline-none focus:border-cyan-400/60" />
+              <label class="block text-[11px] font-medium t-muted mb-1">Price / L (&#2547;)</label>
+              <input id="fuel-price-input" type="number" step="0.5" value="165" oninput="onFuelAmountChanged()" class="liquid-input w-full px-3 py-2 rounded-2xl text-xs font-mono tabular-nums focus:outline-none" />
             </div>
             <div>
-              <label class="block text-[11px] font-medium text-slate-300 mb-1">Odo (Optional km)</label>
-              <input id="fuel-odo-input" type="number" step="0.1" placeholder="e.g. 4250" class="w-full px-3 py-2 rounded-2xl bg-white/10 border border-white/15 text-xs font-mono tabular-nums text-white placeholder-white/40 focus:outline-none focus:border-cyan-400/60" />
+              <label class="block text-[11px] font-medium t-muted mb-1">Odo (Optional km)</label>
+              <input id="fuel-odo-input" type="number" step="0.1" placeholder="e.g. 4250" class="liquid-input w-full px-3 py-2 rounded-2xl text-xs font-mono tabular-nums focus:outline-none" />
             </div>
           </div>
 
-          <label class="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/10 cursor-pointer">
+          <label class="liquid-inset flex items-center justify-between p-3 cursor-pointer">
             <div>
-              <div class="text-xs font-semibold text-white">Full Tank</div>
-              <div class="text-[10px] text-white/60">Calibrates real-world km/L when auto-adjust is on</div>
+              <div class="text-xs font-semibold t-primary">Full Tank</div>
+              <div class="text-[10px] t-muted">Calibrates real-world km/L when auto-adjust is on</div>
             </div>
-            <input id="fuel-fulltank-toggle" type="checkbox" checked class="w-4 h-4 accent-cyan-400" />
+            <input id="fuel-fulltank-toggle" type="checkbox" checked class="w-4 h-4 accent-cyan-500" />
           </label>
 
           <button onclick="saveFuelRefill()" class="w-full py-2.5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-lg transition">
@@ -735,39 +804,39 @@
       </div>
 
       <!-- Bike Calibration Modal (Custom Fuel Price & Custom Mileage) -->
-      <div id="bike-calibration-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-3">
+      <div id="bike-calibration-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-3">
         <div class="w-full max-w-md h-auto liquid-modal p-5 space-y-4">
           <div class="flex justify-between items-center">
-            <h4 class="text-sm font-bold text-white flex items-center space-x-2">
-              <i data-lucide="sliders-horizontal" class="w-4 h-4 text-cyan-400"></i>
+            <h4 class="text-sm font-bold t-primary flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4 t-accent"></i>
               <span>Bike Calibration</span>
             </h4>
-            <button onclick="closeBikeCalibrationModal()" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-white/80 text-xs transition">Close</button>
+            <button onclick="closeBikeCalibrationModal()" class="liquid-pill px-2.5 py-1 rounded-full text-xs transition">Close</button>
           </div>
 
           <div class="space-y-3">
             <div>
               <div class="flex justify-between items-center mb-1.5">
-                <label class="text-[11px] font-medium text-slate-300">Custom Fuel Price (&#2547;/L)</label>
-                <div class="flex space-x-1.5">
-                  <button type="button" onclick="document.getElementById('cal-fuel-price').value='165'" class="px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/15 text-[10px] text-cyan-300">Octane 165</button>
-                  <button type="button" onclick="document.getElementById('cal-fuel-price').value='160'" class="px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/15 text-[10px] text-white/80">Petrol 160</button>
+                <label class="text-[11px] font-medium t-muted">Custom Fuel Price (&#2547;/L)</label>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="document.getElementById('cal-fuel-price').value='165'" class="liquid-accent-pill px-2 py-0.5 rounded-full text-[10px]">Octane 165</button>
+                  <button type="button" onclick="document.getElementById('cal-fuel-price').value='160'" class="liquid-pill px-2 py-0.5 rounded-full text-[10px]">Petrol 160</button>
                 </div>
               </div>
-              <input id="cal-fuel-price" type="number" step="0.5" placeholder="165" class="w-full px-3 py-2 rounded-2xl bg-white/10 border border-white/15 text-sm font-bold font-mono tabular-nums text-white focus:outline-none focus:border-cyan-400/60" />
+              <input id="cal-fuel-price" type="number" step="0.5" placeholder="165" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm font-bold font-mono tabular-nums focus:outline-none" />
             </div>
 
             <div>
-              <label class="block text-[11px] font-medium text-slate-300 mb-1">Custom Average Mileage (km/L)</label>
-              <input id="cal-avg-mileage" type="number" step="0.1" placeholder="45.0" class="w-full px-3 py-2 rounded-2xl bg-white/10 border border-white/15 text-sm font-bold font-mono tabular-nums text-white focus:outline-none focus:border-cyan-400/60" />
+              <label class="block text-[11px] font-medium t-muted mb-1">Custom Average Mileage (km/L)</label>
+              <input id="cal-avg-mileage" type="number" step="0.1" placeholder="45.0" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm font-bold font-mono tabular-nums focus:outline-none" />
             </div>
 
-            <label class="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/10 cursor-pointer">
+            <label class="liquid-inset flex items-center justify-between p-3 cursor-pointer">
               <div>
-                <div class="text-xs font-semibold text-white">Auto-adjust from Full Tank logs</div>
-                <div class="text-[10px] text-white/60">When off, your manual avg km/L stays locked</div>
+                <div class="text-xs font-semibold t-primary">Auto-adjust from Full Tank logs</div>
+                <div class="text-[10px] t-muted">When off, your manual avg km/L stays locked</div>
               </div>
-              <input id="cal-auto-calibrate" type="checkbox" checked class="w-4 h-4 accent-cyan-400" />
+              <input id="cal-auto-calibrate" type="checkbox" checked class="w-4 h-4 accent-cyan-500" />
             </label>
           </div>
 
@@ -778,71 +847,71 @@
       </div>
 
       <!-- Sync & Backup Modal (Cloud Sync + JSON Export/Import + Clear Logs) -->
-      <div id="sync-backup-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-3">
+      <div id="sync-backup-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-3">
         <div class="w-full max-w-md h-auto liquid-modal p-5 space-y-4">
           <div class="flex justify-between items-center">
-            <div class="flex items-center space-x-2">
-              <i data-lucide="cloud" class="w-4 h-4 text-cyan-400"></i>
-              <h4 class="text-sm font-bold text-white">Sync &amp; Backup</h4>
+            <div class="flex items-center gap-2">
+              <i data-lucide="cloud" class="w-4 h-4 t-accent"></i>
+              <h4 class="text-sm font-bold t-primary">Sync &amp; Backup</h4>
             </div>
-            <div class="flex items-center space-x-2">
-              <span id="cloud-sync-badge" class="px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-semibold text-white/70">
+            <div class="flex items-center gap-2">
+              <span id="cloud-sync-badge" class="liquid-pill px-2.5 py-0.5 rounded-full text-[10px] font-semibold t-muted">
                 Guest Mode
               </span>
-              <button onclick="closeSyncBackupModal()" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-white/80 text-xs transition">Close</button>
+              <button onclick="closeSyncBackupModal()" class="liquid-pill px-2.5 py-1 rounded-full text-xs transition">Close</button>
             </div>
           </div>
 
           <div id="cloud-auth-logged-out" class="space-y-2.5">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input id="cloud-email-input" type="email" placeholder="Email" class="px-3 py-2 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-white/40" />
-              <input id="cloud-pass-input" type="password" placeholder="Password (6+ chars)" class="px-3 py-2 rounded-2xl bg-white/10 border border-white/15 text-xs text-white placeholder-white/40" />
+              <input id="cloud-email-input" type="email" placeholder="Email" class="liquid-input px-3 py-2 rounded-2xl text-xs" />
+              <input id="cloud-pass-input" type="password" placeholder="Password (6+ chars)" class="liquid-input px-3 py-2 rounded-2xl text-xs" />
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button onclick="cloudSignIn()" class="px-3 py-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/30 text-cyan-300 font-semibold text-xs transition">Sign In</button>
-              <button onclick="cloudSignUp()" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-white/80 font-semibold text-xs transition">Create Account</button>
-              <button onclick="toggleFirebaseConfigBox()" class="ml-auto px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-white/70 text-[11px] transition">Firebase Config</button>
+              <button onclick="cloudSignIn()" class="liquid-accent-pill px-3 py-1.5 rounded-full font-semibold text-xs transition">Sign In</button>
+              <button onclick="cloudSignUp()" class="liquid-pill px-3 py-1.5 rounded-full font-semibold text-xs transition">Create Account</button>
+              <button onclick="toggleFirebaseConfigBox()" class="liquid-pill ml-auto px-3 py-1.5 rounded-full text-[11px] t-muted transition">Firebase Config</button>
             </div>
           </div>
 
-          <div id="cloud-auth-logged-in" class="hidden flex items-center justify-between gap-2 p-3 rounded-2xl bg-white/5 border border-white/10">
-            <span id="cloud-user-email" class="text-xs text-cyan-300 truncate"></span>
-            <div class="flex items-center space-x-2">
-              <button onclick="syncNowToCloud()" class="px-2.5 py-1 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/30 text-cyan-300 font-semibold text-[11px] transition">Sync Now</button>
-              <button onclick="cloudSignOut()" class="px-2.5 py-1 rounded-full bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-semibold text-[11px] transition">Sign Out</button>
+          <div id="cloud-auth-logged-in" class="hidden liquid-inset flex items-center justify-between gap-2 p-3">
+            <span id="cloud-user-email" class="text-xs t-accent truncate"></span>
+            <div class="flex items-center gap-2">
+              <button onclick="syncNowToCloud()" class="liquid-accent-pill px-2.5 py-1 rounded-full font-semibold text-[11px] transition">Sync Now</button>
+              <button onclick="cloudSignOut()" class="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-500 font-semibold text-[11px] transition">Sign Out</button>
             </div>
           </div>
 
-          <div id="firebase-config-box" class="hidden space-y-2 pt-2 border-t border-white/10">
-            <textarea id="firebase-config-textarea" rows="3" placeholder='Paste firebaseConfig JSON: {"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full p-2.5 rounded-2xl bg-white/10 border border-white/15 text-[10px] font-mono text-white placeholder-white/40"></textarea>
-            <button onclick="saveFirebaseConfig()" class="px-3 py-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/30 text-cyan-300 font-semibold text-[11px] transition">Save Firebase Config</button>
+          <div id="firebase-config-box" class="hidden space-y-2 pt-2" style="border-top: 1px solid var(--glass-divider);">
+            <textarea id="firebase-config-textarea" rows="3" placeholder='Paste firebaseConfig JSON: {"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="liquid-input w-full p-2.5 rounded-2xl text-[10px] font-mono"></textarea>
+            <button onclick="saveFirebaseConfig()" class="liquid-accent-pill px-3 py-1.5 rounded-full font-semibold text-[11px] transition">Save Firebase Config</button>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/10">
-            <span class="text-[11px] text-white/60 font-medium">Local Backup &amp; Data</span>
-            <div class="flex items-center space-x-2">
-              <button onclick="exportLocalJsonBackup()" class="px-3 py-1.5 rounded-full bg-white/10 text-white/80 hover:bg-white/15 text-[11px] font-medium transition">Export JSON</button>
-              <label class="px-3 py-1.5 rounded-full bg-white/10 text-white/80 hover:bg-white/15 text-[11px] font-medium cursor-pointer transition">
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3" style="border-top: 1px solid var(--glass-divider);">
+            <span class="text-[11px] t-muted font-medium">Local Backup &amp; Data</span>
+            <div class="flex items-center gap-2">
+              <button onclick="exportLocalJsonBackup()" class="liquid-pill px-3 py-1.5 rounded-full text-[11px] font-medium transition">Export JSON</button>
+              <label class="liquid-pill px-3 py-1.5 rounded-full text-[11px] font-medium cursor-pointer transition">
                 Import JSON
                 <input type="file" accept=".json,application/json" onchange="importLocalJsonBackup(event)" class="hidden" />
               </label>
-              <button onclick="clearTripLogs()" class="px-3 py-1.5 rounded-full bg-white/10 text-white/80 hover:bg-white/15 text-[11px] font-medium transition">Clear Logs</button>
+              <button onclick="clearTripLogs()" class="liquid-pill px-3 py-1.5 rounded-full text-[11px] font-medium transition">Clear Logs</button>
             </div>
           </div>
         </div>
       </div>
 
       <!-- Maintenance Reset Modal -->
-      <div id="maint-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-3">
+      <div id="maint-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-3">
         <div class="w-full max-w-sm h-auto liquid-modal p-5 space-y-4">
           <div class="flex justify-between items-center">
-            <h4 id="maint-modal-title" class="text-sm font-bold text-white">Maintenance Item</h4>
-            <button onclick="closeMaintModal()" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/15 text-white/80 text-xs transition">Close</button>
+            <h4 id="maint-modal-title" class="text-sm font-bold t-primary">Maintenance Item</h4>
+            <button onclick="closeMaintModal()" class="liquid-pill px-2.5 py-1 rounded-full text-xs transition">Close</button>
           </div>
-          <p id="maint-modal-desc" class="text-xs text-slate-300 font-mono tabular-nums"></p>
+          <p id="maint-modal-desc" class="text-xs t-muted font-mono tabular-nums"></p>
           <div>
-            <label class="block text-[11px] font-medium text-slate-300 mb-1">Service Cost (Optional &#2547;)</label>
-            <input id="maint-cost-input" type="number" step="any" placeholder="0" class="w-full px-3 py-2 rounded-2xl bg-white/10 border border-white/15 text-sm font-bold font-mono tabular-nums text-white placeholder-white/40 focus:outline-none focus:border-cyan-400/60" />
+            <label class="block text-[11px] font-medium t-muted mb-1">Service Cost (Optional &#2547;)</label>
+            <input id="maint-cost-input" type="number" step="any" placeholder="0" class="liquid-input w-full px-3 py-2 rounded-2xl text-sm font-bold font-mono tabular-nums focus:outline-none" />
           </div>
           <button onclick="confirmMaintReset()" class="w-full py-2.5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-lg transition">
             Reset Interval
@@ -1186,7 +1255,7 @@
       <div id="update-modal-latest" class="hidden p-4 rounded-2xl liquid-glass-subcard border text-center space-y-1.5">
         <i data-lucide="check-circle-2" class="w-8 h-8 text-emerald-500 mx-auto"></i>
         <div class="font-bold text-xs text-slate-900 dark:text-white">This is the latest version!</div>
-        <div id="update-latest-version-txt" class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">Cluster Companion v1.3.27</div>
+        <div id="update-latest-version-txt" class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">Cluster Companion v1.3.28</div>
       </div>
 
       <!-- State 3: Update Available State -->
@@ -1197,7 +1266,7 @@
             <span id="update-new-version-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-bold font-mono">New Version Available</span>
           </div>
           <div class="text-xs font-mono text-slate-700 dark:text-slate-300">
-            <span class="text-slate-400">Current:</span> <span id="update-curr-version">v1.3.26</span> &rarr; <span class="text-emerald-500 font-bold">New:</span> <span id="update-avail-version">v1.3.27</span>
+            <span class="text-slate-400">Current:</span> <span id="update-curr-version">v1.3.27</span> &rarr; <span class="text-emerald-500 font-bold">New:</span> <span id="update-avail-version">v1.3.28</span>
           </div>
           <div class="border-t border-[#e5e2da] dark:border-[#1e2535] pt-2">
             <div class="text-[10px] uppercase font-bold text-slate-400 font-mono mb-1">Release Notes</div>
@@ -2950,15 +3019,15 @@
         const rem = Math.round(it.interval - it.used);
         const remText = rem >= 0 ? `${rem} km left` : `Overdue ${Math.abs(rem)} km`;
         const barColor = pct >= 100 ? 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.7)]' : (pct >= 85 ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.7)]' : 'bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.6)]');
-        const pctColor = pct >= 100 ? 'text-rose-400' : (pct >= 85 ? 'text-amber-400' : 'text-cyan-400');
+        const pctColor = pct >= 100 ? 'text-rose-500' : (pct >= 85 ? 'text-amber-500' : 't-accent');
         return `
           <button onclick="openMaintModal('${it.key}', '${it.name}', ${it.used.toFixed(0)}, ${it.interval})" class="liquid-card min-w-[164px] text-left p-3.5 space-y-2 shrink-0 transition active:scale-95">
             <div class="flex justify-between items-center gap-2">
-              <span class="text-xs font-semibold text-white truncate">${it.name}</span>
+              <span class="text-xs font-semibold t-primary truncate">${it.name}</span>
               <span class="text-[11px] font-mono tabular-nums font-bold ${pctColor} shrink-0">${pct}%</span>
             </div>
-            <div class="text-[11px] font-mono tabular-nums text-white/60">${remText}</div>
-            <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <div class="text-[11px] font-mono tabular-nums t-muted">${remText}</div>
+            <div class="w-full h-1.5 rounded-full overflow-hidden" style="background: var(--glass-track-bg);">
               <div class="h-full rounded-full ${barColor}" style="width:${pct}%"></div>
             </div>
           </button>
@@ -3024,11 +3093,11 @@
       const octBtn = document.getElementById('fuel-type-octane');
       const petBtn = document.getElementById('fuel-type-petrol');
       if (type === 'Octane') {
-        octBtn.className = 'py-2 rounded-2xl border border-cyan-400/40 bg-cyan-500/20 text-cyan-300 font-semibold text-xs transition';
-        petBtn.className = 'py-2 rounded-2xl border border-white/10 bg-white/5 text-white/70 font-semibold text-xs transition';
+        octBtn.className = 'liquid-accent-pill py-2 rounded-2xl font-semibold text-xs transition';
+        petBtn.className = 'liquid-pill py-2 rounded-2xl font-semibold text-xs t-muted transition';
       } else {
-        petBtn.className = 'py-2 rounded-2xl border border-cyan-400/40 bg-cyan-500/20 text-cyan-300 font-semibold text-xs transition';
-        octBtn.className = 'py-2 rounded-2xl border border-white/10 bg-white/5 text-white/70 font-semibold text-xs transition';
+        petBtn.className = 'liquid-accent-pill py-2 rounded-2xl font-semibold text-xs transition';
+        octBtn.className = 'liquid-pill py-2 rounded-2xl font-semibold text-xs t-muted transition';
       }
       onFuelAmountChanged();
     }
@@ -3110,7 +3179,7 @@
       if (!feed) { refreshTelemetryUI(); return; }
 
       if (trips.length === 0) {
-        feed.innerHTML = '<div class="liquid-card p-5 text-center text-xs text-white/50">No recorded trips yet. Ride with Bluetooth connected to log data.</div>';
+        feed.innerHTML = '<div class="liquid-card p-5 text-center text-xs t-muted">No recorded trips yet. Ride with Bluetooth connected to log data.</div>';
         refreshTelemetryUI();
         return;
       }
@@ -3125,24 +3194,24 @@
         return `
           <div class="liquid-card p-4 space-y-2.5">
             <div class="flex justify-between items-center">
-              <span class="text-xs font-medium text-white/70">${t.date}</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-[11px] font-mono tabular-nums font-semibold text-white/80">${t.duration}</span>
+              <span class="text-xs font-medium t-muted">${t.date}</span>
+              <span class="liquid-pill px-2.5 py-0.5 rounded-full text-[11px] font-mono tabular-nums font-semibold">${t.duration}</span>
             </div>
             <div class="flex justify-between items-center">
-              <div class="text-xl font-bold font-mono tabular-nums text-white">${t.distance}</div>
-              <div class="flex items-center space-x-2">
+              <div class="text-xl font-bold font-mono tabular-nums t-primary">${t.distance}</div>
+              <div class="flex items-center gap-2">
                 ${hasRoute ? buildRouteSvg(t.route) : ''}
-                <span class="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/25 text-[11px] font-mono tabular-nums font-semibold text-cyan-300">${fuelBadge}</span>
+                <span class="liquid-accent-pill px-2.5 py-1 rounded-full text-[11px] font-mono tabular-nums font-semibold" style="border-color: var(--glass-divider);">${fuelBadge}</span>
               </div>
             </div>
-            <div class="flex justify-between items-center pt-2 border-t border-white/10 text-[11px] text-white/60">
-              <div class="flex items-center space-x-3">
-                <span class="flex items-center space-x-1"><i data-lucide="gauge" class="w-3.5 h-3.5 text-cyan-400"></i><span>Avg <strong class="font-mono tabular-nums text-white/85">${t.avgSpeed}</strong></span></span>
-                <span class="flex items-center space-x-1"><i data-lucide="zap" class="w-3.5 h-3.5 text-cyan-400"></i><span>Top <strong class="font-mono tabular-nums text-white/85">${t.topSpeed}</strong></span></span>
+            <div class="flex justify-between items-center pt-2 text-[11px] t-muted" style="border-top: 1px solid var(--glass-divider);">
+              <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="gauge" class="w-3.5 h-3.5 t-accent"></i><span>Avg <strong class="font-mono tabular-nums t-primary">${t.avgSpeed}</strong></span></span>
+                <span class="inline-flex items-center gap-1.5"><i data-lucide="zap" class="w-3.5 h-3.5 t-accent"></i><span>Top <strong class="font-mono tabular-nums t-primary">${t.topSpeed}</strong></span></span>
               </div>
-              <div class="flex items-center space-x-2">
-                ${hasRoute ? `<button onclick="exportTripGpx(${idx})" class="px-2.5 py-0.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/30 text-cyan-300 font-semibold text-[10px] transition">GPX</button>` : ''}
-                <button onclick="deleteTrip(${idx})" class="p-1 text-white/40 hover:text-rose-400 transition" title="Delete ride">
+              <div class="flex items-center gap-2">
+                ${hasRoute ? `<button onclick="exportTripGpx(${idx})" class="liquid-accent-pill px-2.5 py-0.5 rounded-full font-semibold text-[10px] transition">GPX</button>` : ''}
+                <button onclick="deleteTrip(${idx})" class="p-1 t-muted hover:text-rose-500 transition" title="Delete ride">
                   <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
@@ -3450,7 +3519,7 @@
     // SYSTEM SOFTWARE UPDATE CHECKER & AUTO-UPDATER
     // =========================================================================
     let latestUpdateInfo = null;
-    let currentAppVersionName = '1.3.27';
+    let currentAppVersionName = '1.3.28';
     let currentAppVersionCode = 11;
 
     function initAppVersion() {

@@ -96,7 +96,7 @@ class AppUpdateManager(private val context: Context) {
                 @Suppress("DEPRECATION")
                 context.packageManager.getPackageInfo(context.packageName, 0)
             }
-            packageInfo.versionName ?: "1.3.27"
+            packageInfo.versionName ?: "1.3.28"
         } catch (e: Exception) {
             "1.3.5"
         }
