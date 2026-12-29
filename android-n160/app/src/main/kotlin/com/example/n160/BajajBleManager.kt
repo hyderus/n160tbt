@@ -322,18 +322,22 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
         override fun onScanResult(callbackType: Int, result: ScanResult?) {
             result?.let {
                 val dev = it.device
-                val name = dev.name ?: "Unknown Bike"
+                val rawName = (it.scanRecord?.deviceName ?: dev.name ?: "").trim()
                 val addr = dev.address
                 val rssi = it.rssi
 
-                val isBajajCluster = name.contains("BAJAJ", ignoreCase = true) ||
-                        name.contains("PULSAR", ignoreCase = true) ||
-                        name.contains("N160", ignoreCase = true) ||
-                        name.contains("OTC", ignoreCase = true) ||
-                        name.contains("CLUSTER", ignoreCase = true) ||
+                val isPulsarBike = rawName.contains("BAJAJ", ignoreCase = true) ||
+                        rawName.contains("PULSAR", ignoreCase = true) ||
+                        rawName.contains("N160", ignoreCase = true) ||
+                        rawName.contains("N250", ignoreCase = true) ||
+                        rawName.contains("NS200", ignoreCase = true) ||
+                        rawName.contains("RS200", ignoreCase = true) ||
+                        rawName.contains("OTC", ignoreCase = true) ||
+                        rawName.contains("CLUSTER", ignoreCase = true) ||
                         (it.scanRecord?.serviceUuids?.any { u -> u.uuid == SERVICE_UUID } == true)
 
-                if (isBajajCluster || name.isNotEmpty()) {
+                if (isPulsarBike) {
+                    val name = rawName.ifEmpty { "Pulsar Cluster" }
                     mainHandler.post {
                         for (l in listeners) l.onDeviceDiscovered(name, addr, rssi)
                     }
@@ -344,8 +348,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
                         val savedMac = prefs.getString("last_connected_mac", null)
                         val isBonded = dev.bondState == BluetoothDevice.BOND_BONDED
                         if (bluetoothGatt == null && connectingDevice == null) {
-                            val isTargetCluster = (savedMac != null && addr.equals(savedMac, ignoreCase = true)) ||
-                                    (isBonded && (isBajajCluster || name.contains("pulsar", ignoreCase = true)))
+                            val isTargetCluster = (savedMac != null && addr.equals(savedMac, ignoreCase = true)) || isBonded
                             if (isTargetCluster) {
                                 Log.i(TAG, "Auto-connecting to previously paired cluster: $name ($addr)")
                                 mainHandler.post {

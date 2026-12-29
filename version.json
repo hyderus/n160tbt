@@ -1,6 +1,6 @@
 {
-  "versionCode": 38,
-  "versionName": "1.3.34",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.34/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.34: Added Last Service (km) input alongside auto-updating Current Bike Odo with Edit unlock in Maintenance modal."
+  "versionCode": 39,
+  "versionName": "1.3.35",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.35/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.35: Added meter-level GPS tracing & ride log precision for accurate fuel economy/cost calculations, and filtered BLE scanning to only show Pulsar motorcycles."
 }

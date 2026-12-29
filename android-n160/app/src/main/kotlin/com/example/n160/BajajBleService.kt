@@ -303,8 +303,8 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
                 if (tripState != TripState.TRACKING) return
-                // Noise filter: drop fixes with accuracy > 20m
-                if (location.hasAccuracy() && location.accuracy > 20f) return
+                // Noise filter: drop fixes with accuracy > 25m
+                if (location.hasAccuracy() && location.accuracy > 25f) return
 
                 val nowMs = System.currentTimeMillis()
                 val prev = lastTripLocation
@@ -318,8 +318,8 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
                     0f
                 }
 
-                // Stationary threshold < 3.0 km/h
-                if (speedKmh < 3.0f || speedKmh.isNaN()) speedKmh = 0f
+                // Stationary threshold < 2.5 km/h
+                if (speedKmh < 2.5f || speedKmh.isNaN()) speedKmh = 0f
 
                 // Acceleration spike rejection (> 15 km/h per second)
                 if (lastValidSpeedTimeMs > 0L) {
@@ -334,13 +334,13 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
                 lastValidSpeedTimeMs = nowMs
                 tripLastSpeedKmh = speedKmh
 
-                // Accumulate distance & moving time only when moving (>= 3.0 km/h)
-                if (speedKmh >= 3.0f) {
+                // Accumulate meter-accurate distance & moving time when moving
+                if (speedKmh >= 2.5f) {
                     tripMovingSeconds += dtSec.toLong().coerceIn(1L, 5L)
                     if (prev != null) {
                         val deltaMeters = prev.distanceTo(location).toDouble()
                         val impliedKmh = (deltaMeters / dtSec) * 3.6
-                        if (deltaMeters >= 1.5 && impliedKmh <= 220.0) {
+                        if (deltaMeters >= 1.0 && impliedKmh <= 220.0) {
                             tripDistanceMeters += deltaMeters
                             lastTripLocation = location
                         }
@@ -352,7 +352,7 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
                 }
 
                 // Anti-glitch Top Speed: 3-sample rolling average & 2 consecutive readings above current top
-                if (speedKmh >= 3.0f) {
+                if (speedKmh >= 2.5f) {
                     if (recentSpeeds.size >= 3) recentSpeeds.removeFirst()
                     recentSpeeds.addLast(speedKmh)
                     val rollingAvg = recentSpeeds.sum() / recentSpeeds.size
@@ -368,11 +368,11 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
                     consecutiveAboveTopCount = 0
                 }
 
-                // Route breadcrumbs (>= 15m spacing)
+                // Tighter route breadcrumbs (>= 10m spacing) for meter-level GPS tracing
                 val prevRoute = lastRoutePointLocation
-                if (prevRoute == null || prevRoute.distanceTo(location) >= 15f) {
+                if (prevRoute == null || prevRoute.distanceTo(location) >= 10f) {
                     synchronized(tripRoutePoints) {
-                        if (tripRoutePoints.size < 2000) {
+                        if (tripRoutePoints.size < 3000) {
                             tripRoutePoints.add(Pair(location.latitude, location.longitude))
                             lastRoutePointLocation = location
                         }
@@ -499,14 +499,19 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
         val mins = elapsedSec / 60
         val secs = elapsedSec % 60
         val durStr = if (mins > 0) "${mins}m ${secs}s" else "${secs}s"
-        val distStr = String.format(Locale.US, "%.1f km", distKm)
+        val distMetersRounded = kotlin.math.round(tripDistanceMeters).toLong()
+        val distStr = if (distMetersRounded < 1000L) {
+            "$distMetersRounded m"
+        } else {
+            String.format(Locale.US, "%.2f km", distKm)
+        }
         val topStr = "${kotlin.math.round(tripTopSpeedKmh).toInt()} km/h"
         val avgStr = "${kotlin.math.round(movingAvgKmh).toInt()} km/h"
-        val fuelStr = String.format(Locale.US, "%.2f L", fuelUsedL)
-        val costStr = "৳${kotlin.math.round(costTaka).toInt()}"
+        val fuelStr = String.format(Locale.US, "%.3f L", fuelUsedL)
+        val costStr = "৳${String.format(Locale.US, "%.1f", costTaka)}"
 
         val tripId = "trip_${now.time}"
-        val tripJson = "{\"id\":\"$tripId\",\"synced\":false,\"date\":\"$dateStr\",\"timestamp\":${now.time},\"distance\":\"$distStr\",\"distKm\":$distKm,\"duration\":\"$durStr\",\"elapsedSec\":$elapsedSec,\"topSpeed\":\"$topStr\",\"avgSpeed\":\"$avgStr\",\"fuelUsedL\":$fuelUsedL,\"fuelStr\":\"$fuelStr\",\"costTaka\":$costTaka,\"costStr\":\"$costStr\",\"route\":$routeJson}"
+        val tripJson = "{\"id\":\"$tripId\",\"synced\":false,\"date\":\"$dateStr\",\"timestamp\":${now.time},\"distance\":\"$distStr\",\"distMeters\":$tripDistanceMeters,\"distKm\":$distKm,\"duration\":\"$durStr\",\"elapsedSec\":$elapsedSec,\"topSpeed\":\"$topStr\",\"avgSpeed\":\"$avgStr\",\"fuelUsedL\":$fuelUsedL,\"fuelStr\":\"$fuelStr\",\"costTaka\":$costTaka,\"costStr\":\"$costStr\",\"route\":$routeJson}"
 
         try {
             val tripPrefs = getSharedPreferences("n160_trips", Context.MODE_PRIVATE)
