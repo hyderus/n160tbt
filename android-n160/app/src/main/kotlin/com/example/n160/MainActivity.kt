@@ -453,6 +453,11 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
             permissions.add(Manifest.permission.READ_CONTACTS)
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            permissions.add(Manifest.permission.ANSWER_PHONE_CALLS)
+        }
 
         if (permissions.isNotEmpty()) {
             ActivityCompat.requestPermissions(this, permissions.toTypedArray(), PERMISSION_REQUEST_CODE)
@@ -687,6 +692,16 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         @JavascriptInterface
         fun isDynamicGreetingEnabled(): Boolean {
             return bleManager.isDynamicGreetingEnabled()
+        }
+
+        @JavascriptInterface
+        fun setAcceptCallOnMButton(enabled: Boolean) {
+            bleManager.setAcceptCallOnMButton(enabled)
+        }
+
+        @JavascriptInterface
+        fun isAcceptCallOnMButton(): Boolean {
+            return bleManager.isAcceptCallOnMButton()
         }
 
         @JavascriptInterface

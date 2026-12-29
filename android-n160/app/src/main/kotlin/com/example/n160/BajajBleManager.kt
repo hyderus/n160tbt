@@ -14,6 +14,7 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -185,6 +186,7 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
     private var endCallResetRunnable: Runnable? = null
     private var mediaDismissRunnable: Runnable? = null
     private var autoConnectRetryRunnable: Runnable? = null
+    private var lastControlEventMs: Long = 0L
     @Volatile
     private var userRequestedDisconnect: Boolean = false
 
@@ -672,10 +674,14 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
             onGattOpCompleted()
         }
 
+        @Deprecated("Deprecated in Java")
+        override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
+            @Suppress("DEPRECATION")
+            handleCharacteristicChanged(characteristic, characteristic.value ?: ByteArray(0))
+        }
+
         override fun onCharacteristicChanged(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray) {
-            if (characteristic.uuid == CHAR_CONTROLS) {
-                Log.d(TAG, "Received Handlebar control event: size=${value.size}")
-            }
+            handleCharacteristicChanged(characteristic, value)
         }
     }
 
@@ -1045,6 +1051,78 @@ class BajajBleManager(private val context: Context, initialListener: BleListener
                 .getBoolean("greeting_dynamic", false)
         } catch (e: Exception) {
             false
+        }
+    }
+
+    fun setAcceptCallOnMButton(enabled: Boolean) {
+        try {
+            context.getSharedPreferences("n160_ble", Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean("accept_call_m", enabled)
+                .apply()
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not save accept_call_m", e)
+        }
+    }
+
+    fun isAcceptCallOnMButton(): Boolean {
+        return try {
+            context.getSharedPreferences("n160_ble", Context.MODE_PRIVATE)
+                .getBoolean("accept_call_m", false)
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun handleCharacteristicChanged(characteristic: BluetoothGattCharacteristic, value: ByteArray) {
+        if (characteristic.uuid != CHAR_CONTROLS) return
+        val hex = value.joinToString(" ") { "%02X".format(it) }
+        Log.d(TAG, "Received Handlebar M-button event: size=${value.size} bytes=[$hex]")
+
+        val now = System.currentTimeMillis()
+        if (now - lastControlEventMs < 600L) return
+        lastControlEventMs = now
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ANSWER_PHONE_CALLS) != PackageManager.PERMISSION_GRANTED) {
+            Log.w(TAG, "ANSWER_PHONE_CALLS permission not granted; ignoring M-button call control")
+            return
+        }
+
+        val telecom = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager ?: return
+        val telephony = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+        @Suppress("DEPRECATION")
+        val callState = telephony?.callState ?: TelephonyManager.CALL_STATE_IDLE
+        val isRinging = callState == TelephonyManager.CALL_STATE_RINGING || (isRealPhoneCallActive && activeCallState == 1)
+        val isOngoing = callState == TelephonyManager.CALL_STATE_OFFHOOK || (isRealPhoneCallActive && activeCallState == 3)
+
+        mainHandler.post {
+            try {
+                if (isRinging) {
+                    if (isAcceptCallOnMButton()) {
+                        @Suppress("DEPRECATION")
+                        telecom.acceptRingingCall()
+                        Log.i(TAG, "Accepted incoming call via handlebar M button")
+                    } else {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            @Suppress("DEPRECATION")
+                            telecom.endCall()
+                        }
+                        endCall()
+                        Log.i(TAG, "Rejected incoming call via handlebar M button")
+                    }
+                } else if (isOngoing) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        @Suppress("DEPRECATION")
+                        telecom.endCall()
+                    }
+                    endCall()
+                    Log.i(TAG, "Ended active call via handlebar M button")
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to handle M-button call control", e)
+            }
         }
     }
 
