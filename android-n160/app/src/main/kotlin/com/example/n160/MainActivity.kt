@@ -824,6 +824,11 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         }
 
         @JavascriptInterface
+        fun setOilType(oilType: String, intervalKm: Int) {
+            BajajBleService.instance?.setOilType(oilType, intervalKm)
+        }
+
+        @JavascriptInterface
         fun resetMaintenanceItem(itemKey: String, currentOdoKm: Double, lastServiceOdoKm: Double) {
             BajajBleService.instance?.resetMaintenanceItem(itemKey, currentOdoKm, lastServiceOdoKm)
         }

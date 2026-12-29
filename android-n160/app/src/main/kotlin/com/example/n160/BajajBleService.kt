@@ -542,7 +542,13 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
         if (odo <= 0.0) return
 
         val chainDue = (odo - prefs.getFloat("chain_last_odo", 0f)) >= 450.0
-        val oilDue = (odo - prefs.getFloat("oil_last_odo", 0f)) >= 2350.0
+        val oilInterval = prefs.getInt("oil_interval_km", 2500)
+        val oilWarn = when (oilInterval) {
+            1500 -> 1350.0
+            4000 -> 3800.0
+            else -> 2350.0
+        }
+        val oilDue = (odo - prefs.getFloat("oil_last_odo", 0f)) >= oilWarn
         val filterDue = (odo - prefs.getFloat("filter_last_odo", 0f)) >= 5800.0
 
         val alertMsg = when {
@@ -566,9 +572,11 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
         val sinceFull = prefs.getFloat("dist_since_full_km", 0f)
         val chainLast = prefs.getFloat("chain_last_odo", odo)
         val oilLast = prefs.getFloat("oil_last_odo", odo)
+        val oilType = prefs.getString("oil_type", "Semi") ?: "Semi"
+        val oilIntervalKm = prefs.getInt("oil_interval_km", 2500)
         val filterLast = prefs.getFloat("filter_last_odo", odo)
         val fuelLogs = prefs.getString("fuel_logs", "[]") ?: "[]"
-        return "{\"avgMileage\":$avgMileage,\"fuelPrice\":$fuelPrice,\"fuelType\":\"$fuelType\",\"virtualOdoKm\":$odo,\"distSinceFullKm\":$sinceFull,\"chainLastOdo\":$chainLast,\"oilLastOdo\":$oilLast,\"filterLastOdo\":$filterLast,\"fuelLogs\":$fuelLogs}"
+        return "{\"avgMileage\":$avgMileage,\"fuelPrice\":$fuelPrice,\"fuelType\":\"$fuelType\",\"virtualOdoKm\":$odo,\"distSinceFullKm\":$sinceFull,\"chainLastOdo\":$chainLast,\"oilLastOdo\":$oilLast,\"oilType\":\"$oilType\",\"oilIntervalKm\":$oilIntervalKm,\"filterLastOdo\":$filterLast,\"fuelLogs\":$fuelLogs}"
     }
 
     fun setBikeSettings(fuelPrice: Double, avgMileage: Double, autoCalibrate: Boolean) {
@@ -589,6 +597,17 @@ class BajajBleService : Service(), BajajBleManager.BleListener {
             edit.putFloat("filter_last_odo", odoKm.toFloat())
         }
         edit.apply()
+    }
+
+    fun setOilType(oilType: String, intervalKm: Int) {
+        val validInterval = when (intervalKm) {
+            1500, 2500, 4000 -> intervalKm
+            else -> 2500
+        }
+        getPrefs().edit()
+            .putString("oil_type", oilType)
+            .putInt("oil_interval_km", validInterval)
+            .apply()
     }
 
     fun resetMaintenanceItem(itemKey: String, currentOdoKm: Double, lastServiceOdoKm: Double) {

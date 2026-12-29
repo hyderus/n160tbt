@@ -1,6 +1,6 @@
 {
-  "versionCode": 41,
-  "versionName": "1.3.37",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.37/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.37: Matched the fuel '+' button to an exact 32x32px circle like the cloud/calibration buttons and removed the pencil icon from Avg km/L."
+  "versionCode": 42,
+  "versionName": "1.3.38",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.38/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.38: Added quick 3-way Engine Oil grade selector (Mineral 1,500 km | Semi 2,500 km | Full Synth 4,000 km) that adjusts reminder intervals and cluster alarms automatically."
 }
