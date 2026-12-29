@@ -11,8 +11,8 @@ android {
     applicationId = "com.hyderus.n160"
     minSdk = 24
     targetSdk = 36
-    versionCode = 28
-    versionName = "1.3.24"
+    versionCode = 29
+    versionName = "1.3.25"
   }
 
   signingConfigs {

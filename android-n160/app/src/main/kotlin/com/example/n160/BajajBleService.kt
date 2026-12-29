@@ -19,8 +19,40 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
+import java.text.SimpleDateFormat
+import java.util.*
+
 @SuppressLint("MissingPermission")
-class BajajBleService : Service() {
+class BajajBleService : Service(), BajajBleManager.BleListener {
+
+    enum class TripState { IDLE, TRACKING, PAUSED }
+
+    interface TripMetricsListener {
+        fun onLiveTripMetrics(snapshotJson: String)
+        fun onTripFinalized(tripJson: String)
+    }
+
+    var tripListener: TripMetricsListener? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var locationManager: LocationManager? = null
+    private var tripLocationListener: LocationListener? = null
+
+    @Volatile
+    private var tripState = TripState.IDLE
+    private var tripStartTimeMs = 0L
+    private var tripDistanceMeters = 0.0
+    private var tripMovingSeconds = 0L
+    private var tripTopSpeedKmh = 0f
+    private var tripLastSpeedKmh = 0f
+    private var lastValidSpeedKmh = 0f
+    private var lastValidSpeedTimeMs = 0L
+    private val recentSpeeds = ArrayDeque<Float>(3)
+    private var consecutiveAboveTopCount = 0
+    private var lastTripLocation: Location? = null
+    private var lastRoutePointLocation: Location? = null
+    private val tripRoutePoints = mutableListOf<Pair<Double, Double>>()
+    private var pauseGraceRunnable: Runnable? = null
+    private var maintenanceAlertRunnable: Runnable? = null
 
     companion object {
         private const val TAG = "BajajBleService"
@@ -29,6 +61,7 @@ class BajajBleService : Service() {
 
         const val ACTION_START = "com.example.n160.action.START"
         const val ACTION_STOP = "com.example.n160.action.STOP"
+        private const val PAUSE_GRACE_MS = 4 * 60 * 1000L // 4 minutes
 
         @Volatile
         var instance: BajajBleService? = null
@@ -46,23 +79,6 @@ class BajajBleService : Service() {
     var currentBatteryPct: Int = 85
         private set
 
-    interface TripMetricsListener {
-        fun onLiveTripMetrics(isActive: Boolean, distMeters: Double, currentSpeedKmh: Float, topSpeedKmh: Float, elapsedSec: Long)
-        fun onGpsLocationUpdate(lat: Double, lng: Double, speedKmh: Float, accuracy: Float)
-    }
-
-    var tripListener: TripMetricsListener? = null
-    private var locationManager: LocationManager? = null
-    private var tripLocationListener: LocationListener? = null
-    private var tripActive = false
-    private var tripStartTimeMs = 0L
-    private var tripDistanceMeters = 0.0
-    private var tripTopSpeedKmh = 0f
-    private var tripLastSpeedKmh = 0f
-    private var lastTripLocation: Location? = null
-    private var lastRoutePointLocation: Location? = null
-    private val tripRoutePoints = mutableListOf<Pair<Double, Double>>()
-
     inner class LocalBinder : Binder() {
         fun getService(): BajajBleService = this@BajajBleService
     }
@@ -73,6 +89,7 @@ class BajajBleService : Service() {
         Log.i(TAG, "BajajBleService onCreate: Initializing persistent background BLE manager")
 
         bleManager = BajajBleManager.getInstance(applicationContext)
+        bleManager.addListener(this)
 
         // Acquire partial wakelock so CPU does not sleep during background navigation
         val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
@@ -189,49 +206,169 @@ class BajajBleService : Service() {
         }
     }
 
+    // =========================================================================
+    // BleListener: 3-State Auto-Start / Pause-Grace / Finalize + Maintenance Flash
+    // =========================================================================
+    override fun onDeviceDiscovered(name: String, address: String, rssi: Int) {}
+    override fun onStatusUpdate(status: String) {}
+    override fun onError(message: String) {}
+    override fun onHeartbeatTick(batteryPct: Int, batteryBars: Int, counter: Int) {}
+    override fun onTelemetryReceived(speed: Int, rpm: Int, gear: Int, fuelPct: Int, odoKm: Long) {}
+
+    override fun onConnected(name: String, address: String) {
+        pauseGraceRunnable?.let { mainHandler.removeCallbacks(it) }
+        pauseGraceRunnable = null
+
+        if (tripState == TripState.PAUSED) {
+            Log.i(TAG, "BLE reconnected within grace period -> Resuming paused trip!")
+            startOrResumeTrip()
+        } else if (tripState == TripState.IDLE) {
+            Log.i(TAG, "BLE connected -> Starting new trip automatically")
+            startOrResumeTrip()
+        }
+
+        // Wait 4s after STATE_CONNECTED for cluster needle/LCD boot sequence, then check maintenance
+        maintenanceAlertRunnable?.let { mainHandler.removeCallbacks(it) }
+        val alertTask = Runnable { checkAndFlashMaintenanceAlert() }
+        maintenanceAlertRunnable = alertTask
+        mainHandler.postDelayed(alertTask, 4000L)
+    }
+
+    override fun onDisconnected(address: String) {
+        maintenanceAlertRunnable?.let { mainHandler.removeCallbacks(it) }
+        maintenanceAlertRunnable = null
+
+        if (tripState == TripState.TRACKING) {
+            pauseTripForGracePeriod()
+        }
+    }
+
+    private fun pauseTripForGracePeriod() {
+        tripState = TripState.PAUSED
+        stopLocationUpdatesOnly()
+        tripLastSpeedKmh = 0f
+        startInForeground("Cluster Companion", "Ride paused (4m grace)...")
+        tripListener?.onLiveTripMetrics(getLiveTripSnapshotJson())
+
+        pauseGraceRunnable?.let { mainHandler.removeCallbacks(it) }
+        val finalizeTask = Runnable {
+            pauseGraceRunnable = null
+            if (tripState == TripState.PAUSED) {
+                finalizeTrip(isManual = false)
+            }
+        }
+        pauseGraceRunnable = finalizeTask
+        mainHandler.postDelayed(finalizeTask, PAUSE_GRACE_MS)
+        Log.i(TAG, "Trip paused on disconnect; 4-minute grace timer started")
+    }
+
     fun startTrip() {
-        if (tripActive) return
+        startOrResumeTrip()
+    }
+
+    private fun startOrResumeTrip() {
         val hasFine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val hasCoarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!hasFine && !hasCoarse) {
             Log.w(TAG, "Cannot start native GPS trip: Location permission not granted")
             return
         }
-        tripActive = true
-        tripStartTimeMs = System.currentTimeMillis()
-        tripDistanceMeters = 0.0
-        tripTopSpeedKmh = 0f
-        tripLastSpeedKmh = 0f
-        lastTripLocation = null
-        lastRoutePointLocation = null
-        synchronized(tripRoutePoints) { tripRoutePoints.clear() }
 
-        // Upgrade foreground service to include LOCATION type on Android 10+/14+ so GPS is never throttled in background
+        if (tripState == TripState.IDLE) {
+            tripStartTimeMs = System.currentTimeMillis()
+            tripDistanceMeters = 0.0
+            tripMovingSeconds = 0L
+            tripTopSpeedKmh = 0f
+            tripLastSpeedKmh = 0f
+            lastValidSpeedKmh = 0f
+            lastValidSpeedTimeMs = 0L
+            recentSpeeds.clear()
+            consecutiveAboveTopCount = 0
+            lastTripLocation = null
+            lastRoutePointLocation = null
+            synchronized(tripRoutePoints) { tripRoutePoints.clear() }
+        } else if (tripState == TripState.TRACKING) {
+            return
+        }
+
+        tripState = TripState.TRACKING
+        // Reset lastTripLocation on resume so walking distance while disconnected is never added
+        lastTripLocation = null
+        lastValidSpeedTimeMs = 0L
+
         startInForeground("Cluster Companion", if (bleManager.isConnected) "Ride active • ${bleManager.connectedName}" else "GPS Ride Tracker active")
 
         val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return
         locationManager = lm
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
-                if (!tripActive) return
-                if (location.hasAccuracy() && location.accuracy > 100f) return
+                if (tripState != TripState.TRACKING) return
+                // Noise filter: drop fixes with accuracy > 20m
+                if (location.hasAccuracy() && location.accuracy > 20f) return
 
-                var speedKmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
+                val nowMs = System.currentTimeMillis()
                 val prev = lastTripLocation
-                if (prev != null) {
-                    val deltaMeters = prev.distanceTo(location).toDouble()
-                    val dtSec = ((location.time - prev.time).coerceAtLeast(1L)) / 1000.0
-                    val impliedKmh = ((deltaMeters / dtSec) * 3.6).toFloat()
-                    if (deltaMeters >= 1.5 && impliedKmh <= 250f) {
-                        tripDistanceMeters += deltaMeters
-                        lastTripLocation = location
-                        if (speedKmh <= 0.5f && dtSec > 0.2) {
-                            speedKmh = impliedKmh
+                val dtSec = if (prev != null) ((location.time - prev.time).coerceAtLeast(500L)) / 1000.0 else 1.0
+
+                var speedKmh = if (location.hasSpeed()) {
+                    location.speed * 3.6f
+                } else if (prev != null) {
+                    ((prev.distanceTo(location) / dtSec) * 3.6).toFloat()
+                } else {
+                    0f
+                }
+
+                // Stationary threshold < 3.0 km/h
+                if (speedKmh < 3.0f || speedKmh.isNaN()) speedKmh = 0f
+
+                // Acceleration spike rejection (> 15 km/h per second)
+                if (lastValidSpeedTimeMs > 0L) {
+                    val speedDt = ((nowMs - lastValidSpeedTimeMs).coerceAtLeast(500L)) / 1000.0
+                    if (kotlin.math.abs(speedKmh - lastValidSpeedKmh) / speedDt > 15.0) {
+                        return
+                    }
+                }
+                if (speedKmh > 220f) return
+
+                lastValidSpeedKmh = speedKmh
+                lastValidSpeedTimeMs = nowMs
+                tripLastSpeedKmh = speedKmh
+
+                // Accumulate distance & moving time only when moving (>= 3.0 km/h)
+                if (speedKmh >= 3.0f) {
+                    tripMovingSeconds += dtSec.toLong().coerceIn(1L, 5L)
+                    if (prev != null) {
+                        val deltaMeters = prev.distanceTo(location).toDouble()
+                        val impliedKmh = (deltaMeters / dtSec) * 3.6
+                        if (deltaMeters >= 1.5 && impliedKmh <= 220.0) {
+                            tripDistanceMeters += deltaMeters
+                            lastTripLocation = location
                         }
+                    } else {
+                        lastTripLocation = location
                     }
                 } else {
                     lastTripLocation = location
                 }
+
+                // Anti-glitch Top Speed: 3-sample rolling average & 2 consecutive readings above current top
+                if (speedKmh >= 3.0f) {
+                    if (recentSpeeds.size >= 3) recentSpeeds.removeFirst()
+                    recentSpeeds.addLast(speedKmh)
+                    val rollingAvg = recentSpeeds.sum() / recentSpeeds.size
+                    if (speedKmh > tripTopSpeedKmh) {
+                        consecutiveAboveTopCount++
+                        if (consecutiveAboveTopCount >= 2 && rollingAvg > tripTopSpeedKmh) {
+                            tripTopSpeedKmh = rollingAvg
+                        }
+                    } else {
+                        consecutiveAboveTopCount = 0
+                    }
+                } else {
+                    consecutiveAboveTopCount = 0
+                }
+
+                // Route breadcrumbs (>= 15m spacing)
                 val prevRoute = lastRoutePointLocation
                 if (prevRoute == null || prevRoute.distanceTo(location) >= 15f) {
                     synchronized(tripRoutePoints) {
@@ -241,13 +378,8 @@ class BajajBleService : Service() {
                         }
                     }
                 }
-                if (speedKmh > 250f || speedKmh < 0f || speedKmh.isNaN()) speedKmh = 0f
-                tripLastSpeedKmh = speedKmh
-                if (speedKmh > tripTopSpeedKmh) {
-                    tripTopSpeedKmh = speedKmh
-                }
-                val elapsedSec = ((System.currentTimeMillis() - tripStartTimeMs) / 1000L).coerceAtLeast(0L)
-                tripListener?.onLiveTripMetrics(true, tripDistanceMeters, speedKmh, tripTopSpeedKmh, elapsedSec)
+
+                tripListener?.onLiveTripMetrics(getLiveTripSnapshotJson())
             }
 
             override fun onProviderDisabled(provider: String) {}
@@ -261,15 +393,37 @@ class BajajBleService : Service() {
             } else if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
                 lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 2000L, 0f, listener, Looper.getMainLooper())
             }
-            Log.i(TAG, "Native background GPS trip logger started")
+            tripListener?.onLiveTripMetrics(getLiveTripSnapshotJson())
+            Log.i(TAG, "Native background GPS trip logger active (state=$tripState)")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to request location updates", e)
         }
     }
 
+    private fun stopLocationUpdatesOnly() {
+        try {
+            tripLocationListener?.let { locationManager?.removeUpdates(it) }
+        } catch (e: Exception) {
+            Log.w(TAG, "Error removing location updates: ${e.message}")
+        }
+        tripLocationListener = null
+    }
+
+    private fun getPrefs(): SharedPreferences = getSharedPreferences("n160_prefs", Context.MODE_PRIVATE)
+
     fun getLiveTripSnapshotJson(): String {
-        val elapsedSec = if (tripStartTimeMs > 0L) ((System.currentTimeMillis() - tripStartTimeMs) / 1000L).coerceAtLeast(0L) else 0L
-        return "{\"isActive\":$tripActive,\"distMeters\":$tripDistanceMeters,\"currentSpeedKmh\":$tripLastSpeedKmh,\"topSpeedKmh\":$tripTopSpeedKmh,\"elapsedSec\":$elapsedSec}"
+        val elapsedSec = if (tripStartTimeMs > 0L && tripState != TripState.IDLE) {
+            ((System.currentTimeMillis() - tripStartTimeMs) / 1000L).coerceAtLeast(0L)
+        } else 0L
+        val prefs = getPrefs()
+        val avgMileage = prefs.getFloat("avg_mileage", 45.0f).toDouble().coerceAtLeast(5.0)
+        val fuelPrice = prefs.getFloat("fuel_price", 165.0f).toDouble().coerceAtLeast(1.0)
+        val distKm = tripDistanceMeters / 1000.0
+        val fuelUsedL = distKm / avgMileage
+        val costTaka = fuelUsedL * fuelPrice
+        val movingAvgKmh = if (tripMovingSeconds > 0L) distKm / (tripMovingSeconds / 3600.0) else 0.0
+        val isActive = (tripState == TripState.TRACKING || tripState == TripState.PAUSED)
+        return "{\"state\":\"${tripState.name}\",\"isActive\":$isActive,\"distMeters\":$tripDistanceMeters,\"currentSpeedKmh\":$tripLastSpeedKmh,\"topSpeedKmh\":$tripTopSpeedKmh,\"movingAvgKmh\":$movingAvgKmh,\"movingSec\":$tripMovingSeconds,\"elapsedSec\":$elapsedSec,\"fuelUsedL\":$fuelUsedL,\"costTaka\":$costTaka}"
     }
 
     private fun buildRouteJsonArray(): String {
@@ -287,22 +441,191 @@ class BajajBleService : Service() {
     }
 
     fun stopTrip(): String {
-        val elapsedSec = if (tripStartTimeMs > 0L) ((System.currentTimeMillis() - tripStartTimeMs) / 1000L).coerceAtLeast(0L) else 0L
-        val routeJson = buildRouteJsonArray()
-        val summary = "{\"distMeters\":$tripDistanceMeters,\"topSpeedKmh\":$tripTopSpeedKmh,\"elapsedSec\":$elapsedSec,\"route\":$routeJson}"
-        if (!tripActive) return summary
-        tripActive = false
-        try {
-            tripLocationListener?.let { locationManager?.removeUpdates(it) }
-        } catch (e: Exception) {
-            Log.w(TAG, "Error removing location updates: ${e.message}")
+        return finalizeTrip(isManual = true)
+    }
+
+    private fun finalizeTrip(isManual: Boolean): String {
+        pauseGraceRunnable?.let { mainHandler.removeCallbacks(it) }
+        pauseGraceRunnable = null
+        stopLocationUpdatesOnly()
+
+        if (tripState == TripState.IDLE) {
+            return "{\"discarded\":true}"
         }
-        tripLocationListener = null
+
+        val elapsedSec = if (tripStartTimeMs > 0L) ((System.currentTimeMillis() - tripStartTimeMs) / 1000L).coerceAtLeast(0L) else 0L
+        val distKm = tripDistanceMeters / 1000.0
+        val routeJson = buildRouteJsonArray()
+
+        // Ghost-trip filter: discard if < 0.2 km or < 60s (unless manual stop with >= 50m & >= 10s)
+        val isGhost = if (isManual) {
+            (tripDistanceMeters < 50.0 && elapsedSec < 10L)
+        } else {
+            (tripDistanceMeters < 200.0 || elapsedSec < 60L)
+        }
+
+        tripState = TripState.IDLE
         lastTripLocation = null
         lastRoutePointLocation = null
         startInForeground("Cluster Companion", if (bleManager.isConnected) "Connected to ${bleManager.connectedName}" else "Service active")
-        Log.i(TAG, "Native background GPS trip logger stopped (dist=${tripDistanceMeters}m, top=${tripTopSpeedKmh}km/h)")
-        return summary
+
+        if (isGhost) {
+            Log.i(TAG, "Discarded ghost trip (dist=${tripDistanceMeters}m, elapsed=${elapsedSec}s)")
+            tripListener?.onLiveTripMetrics(getLiveTripSnapshotJson())
+            return "{\"discarded\":true}"
+        }
+
+        val prefs = getPrefs()
+        val avgMileage = prefs.getFloat("avg_mileage", 45.0f).toDouble().coerceAtLeast(5.0)
+        val fuelPrice = prefs.getFloat("fuel_price", 165.0f).toDouble().coerceAtLeast(1.0)
+        val fuelUsedL = distKm / avgMileage
+        val costTaka = fuelUsedL * fuelPrice
+        val effMovingSec = if (tripMovingSeconds > 0L) tripMovingSeconds else elapsedSec
+        val movingAvgKmh = if (effMovingSec > 0L) distKm / (effMovingSec / 3600.0) else 0.0
+
+        // Update virtual odometer & distance since last full tank
+        val newOdo = prefs.getFloat("virtual_odo_km", 0f).toDouble() + distKm
+        val newSinceFull = prefs.getFloat("dist_since_full_km", 0f).toDouble() + distKm
+        prefs.edit()
+            .putFloat("virtual_odo_km", newOdo.toFloat())
+            .putFloat("dist_since_full_km", newSinceFull.toFloat())
+            .apply()
+
+        val now = Date()
+        val dateStr = SimpleDateFormat("d MMM, hh:mm a", Locale.US).format(now)
+        val mins = elapsedSec / 60
+        val secs = elapsedSec % 60
+        val durStr = if (mins > 0) "${mins}m ${secs}s" else "${secs}s"
+        val distStr = String.format(Locale.US, "%.1f km", distKm)
+        val topStr = "${kotlin.math.round(tripTopSpeedKmh).toInt()} km/h"
+        val avgStr = "${kotlin.math.round(movingAvgKmh).toInt()} km/h"
+        val fuelStr = String.format(Locale.US, "%.2f L", fuelUsedL)
+        val costStr = "৳${kotlin.math.round(costTaka).toInt()}"
+
+        val tripJson = "{\"date\":\"$dateStr\",\"timestamp\":${now.time},\"distance\":\"$distStr\",\"distKm\":$distKm,\"duration\":\"$durStr\",\"elapsedSec\":$elapsedSec,\"topSpeed\":\"$topStr\",\"avgSpeed\":\"$avgStr\",\"fuelUsedL\":$fuelUsedL,\"fuelStr\":\"$fuelStr\",\"costTaka\":$costTaka,\"costStr\":\"$costStr\",\"route\":$routeJson}"
+
+        try {
+            val tripPrefs = getSharedPreferences("n160_trips", Context.MODE_PRIVATE)
+            val arr = org.json.JSONArray(tripPrefs.getString("trips", "[]"))
+            val updated = org.json.JSONArray()
+            updated.put(org.json.JSONObject(tripJson))
+            for (i in 0 until minOf(arr.length(), 99)) {
+                updated.put(arr.get(i))
+            }
+            tripPrefs.edit().putString("trips", updated.toString()).apply()
+        } catch (e: Exception) {
+            Log.w(TAG, "Error persisting finalized trip: ${e.message}")
+        }
+
+        tripListener?.onLiveTripMetrics(getLiveTripSnapshotJson())
+        tripListener?.onTripFinalized(tripJson)
+        Log.i(TAG, "Finalized trip: $distStr in $durStr, movingAvg=$avgStr, top=$topStr, cost=$costStr")
+        return tripJson
+    }
+
+    private fun checkAndFlashMaintenanceAlert() {
+        if (!bleManager.isConnected) return
+        val prefs = getPrefs()
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        if (prefs.getString("last_maint_alert_date", "") == today) return
+
+        val odo = prefs.getFloat("virtual_odo_km", 0f).toDouble()
+        if (odo <= 0.0) return
+
+        val chainDue = (odo - prefs.getFloat("chain_last_odo", 0f)) >= 450.0
+        val oilDue = (odo - prefs.getFloat("oil_last_odo", 0f)) >= 2350.0
+        val filterDue = (odo - prefs.getFloat("filter_last_odo", 0f)) >= 5800.0
+
+        val alertMsg = when {
+            oilDue -> "OIL CHANGE DUE"
+            chainDue -> "LUBE CHAIN DUE"
+            filterDue -> "SERVICE CHECK"
+            else -> null
+        } ?: return
+
+        bleManager.sendNotificationAlert(1, alertMsg)
+        prefs.edit().putString("last_maint_alert_date", today).apply()
+        Log.i(TAG, "Sent once-daily maintenance startup alert: $alertMsg")
+    }
+
+    fun getTelemetryStateJson(): String {
+        val prefs = getPrefs()
+        val avgMileage = prefs.getFloat("avg_mileage", 45.0f)
+        val fuelPrice = prefs.getFloat("fuel_price", 165.0f)
+        val fuelType = prefs.getString("fuel_type", "Octane") ?: "Octane"
+        val odo = prefs.getFloat("virtual_odo_km", 0f)
+        val sinceFull = prefs.getFloat("dist_since_full_km", 0f)
+        val chainLast = prefs.getFloat("chain_last_odo", odo)
+        val oilLast = prefs.getFloat("oil_last_odo", odo)
+        val filterLast = prefs.getFloat("filter_last_odo", odo)
+        val fuelLogs = prefs.getString("fuel_logs", "[]") ?: "[]"
+        return "{\"avgMileage\":$avgMileage,\"fuelPrice\":$fuelPrice,\"fuelType\":\"$fuelType\",\"virtualOdoKm\":$odo,\"distSinceFullKm\":$sinceFull,\"chainLastOdo\":$chainLast,\"oilLastOdo\":$oilLast,\"filterLastOdo\":$filterLast,\"fuelLogs\":$fuelLogs}"
+    }
+
+    fun setVirtualOdometer(odoKm: Double) {
+        val prefs = getPrefs()
+        val oldOdo = prefs.getFloat("virtual_odo_km", -1f)
+        val edit = prefs.edit().putFloat("virtual_odo_km", odoKm.toFloat())
+        if (oldOdo < 0f) {
+            edit.putFloat("chain_last_odo", odoKm.toFloat())
+            edit.putFloat("oil_last_odo", odoKm.toFloat())
+            edit.putFloat("filter_last_odo", odoKm.toFloat())
+        }
+        edit.apply()
+    }
+
+    fun resetMaintenanceItem(itemKey: String, costTaka: Double) {
+        val prefs = getPrefs()
+        val odo = prefs.getFloat("virtual_odo_km", 0f)
+        val key = when (itemKey) {
+            "chain" -> "chain_last_odo"
+            "oil" -> "oil_last_odo"
+            "filter" -> "filter_last_odo"
+            else -> return
+        }
+        prefs.edit().putFloat(key, odo).apply()
+    }
+
+    fun logFuelRefill(amountTaka: Double, liters: Double, fuelType: String, pricePerLiter: Double, fullTank: Boolean, odoOverrideKm: Double): String {
+        val prefs = getPrefs()
+        var avgMileage = prefs.getFloat("avg_mileage", 45.0f).toDouble().coerceAtLeast(5.0)
+        var odo = prefs.getFloat("virtual_odo_km", 0f).toDouble()
+        var sinceFull = prefs.getFloat("dist_since_full_km", 0f).toDouble()
+
+        if (odoOverrideKm > odo && odo > 0.0) {
+            sinceFull = maxOf(sinceFull, odoOverrideKm - odo)
+            odo = odoOverrideKm
+        } else if (odoOverrideKm > 0.0 && odo == 0.0) {
+            odo = odoOverrideKm
+        }
+
+        var tankMileage = 0.0
+        if (fullTank && liters > 0.1 && sinceFull > 1.0) {
+            tankMileage = (sinceFull / liters).coerceIn(15.0, 80.0)
+            avgMileage = (avgMileage * 0.70) + (tankMileage * 0.30)
+            sinceFull = 0.0
+        }
+
+        val dateStr = SimpleDateFormat("d MMM, hh:mm a", Locale.US).format(Date())
+        val entry = "{\"date\":\"$dateStr\",\"timestamp\":${System.currentTimeMillis()},\"amountTaka\":$amountTaka,\"liters\":$liters,\"fuelType\":\"$fuelType\",\"pricePerLiter\":$pricePerLiter,\"fullTank\":$fullTank,\"tankMileage\":$tankMileage}"
+
+        val arr = try { org.json.JSONArray(prefs.getString("fuel_logs", "[]")) } catch (_: Exception) { org.json.JSONArray() }
+        val updated = org.json.JSONArray()
+        updated.put(org.json.JSONObject(entry))
+        for (i in 0 until minOf(arr.length(), 49)) {
+            updated.put(arr.get(i))
+        }
+
+        prefs.edit()
+            .putFloat("avg_mileage", avgMileage.toFloat())
+            .putFloat("fuel_price", pricePerLiter.toFloat())
+            .putString("fuel_type", fuelType)
+            .putFloat("virtual_odo_km", odo.toFloat())
+            .putFloat("dist_since_full_km", sinceFull.toFloat())
+            .putString("fuel_logs", updated.toString())
+            .apply()
+
+        return getTelemetryStateJson()
     }
 
     private fun createNotificationChannel() {
@@ -420,7 +743,10 @@ class BajajBleService : Service() {
         } catch (e: Exception) {
             Log.e(TAG, "Error unregistering bluetooth state receiver", e)
         }
-        stopTrip()
+        bleManager.removeListener(this)
+        pauseGraceRunnable?.let { mainHandler.removeCallbacks(it) }
+        maintenanceAlertRunnable?.let { mainHandler.removeCallbacks(it) }
+        stopLocationUpdatesOnly()
         try {
             if (wakeLock?.isHeld == true) {
                 wakeLock?.release()

@@ -346,7 +346,7 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
             val snap = svc.getLiveTripSnapshotJson()
             webView.post {
                 webView.evaluateJavascript(
-                    "try { var s = $snap; if (s.isActive && window.onLiveTripMetrics) { window.onLiveTripMetrics(true, s.distMeters, s.currentSpeedKmh, s.topSpeedKmh, s.elapsedSec); } } catch(e){}",
+                    "try { if (window.onLiveTripSnapshot) { window.onLiveTripSnapshot($snap); } } catch(e){}",
                     null
                 )
             }
@@ -511,13 +511,13 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
 
     // --- BajajBleService.TripMetricsListener ---
 
-    override fun onLiveTripMetrics(isActive: Boolean, distMeters: Double, currentSpeedKmh: Float, topSpeedKmh: Float, elapsedSec: Long) {
-        val js = "if (window.onLiveTripMetrics) { window.onLiveTripMetrics($isActive, $distMeters, $currentSpeedKmh, $topSpeedKmh, $elapsedSec); }"
+    override fun onLiveTripMetrics(snapshotJson: String) {
+        val js = "if (window.onLiveTripSnapshot) { window.onLiveTripSnapshot($snapshotJson); }"
         webView.post { webView.evaluateJavascript(js, null) }
     }
 
-    override fun onGpsLocationUpdate(lat: Double, lng: Double, speedKmh: Float, accuracy: Float) {
-        val js = "if (window.onGpsLocationUpdate) { window.onGpsLocationUpdate($lat, $lng, $speedKmh, $accuracy); }"
+    override fun onTripFinalized(tripJson: String) {
+        val js = "if (window.onNativeTripFinalized) { window.onNativeTripFinalized($tripJson); }"
         webView.post { webView.evaluateJavascript(js, null) }
     }
 
@@ -779,6 +779,45 @@ class MainActivity : ComponentActivity(), BajajBleManager.BleListener, GoogleMap
         @JavascriptInterface
         fun clearNativeTrips() {
             getSharedPreferences("n160_trips", Context.MODE_PRIVATE).edit().remove("trips").apply()
+        }
+
+        @JavascriptInterface
+        fun deleteNativeTrip(index: Int) {
+            try {
+                val prefs = getSharedPreferences("n160_trips", Context.MODE_PRIVATE)
+                val arr = org.json.JSONArray(prefs.getString("trips", "[]"))
+                val updated = org.json.JSONArray()
+                for (i in 0 until arr.length()) {
+                    if (i != index) updated.put(arr.get(i))
+                }
+                prefs.edit().putString("trips", updated.toString()).apply()
+            } catch (_: Exception) {}
+        }
+
+        @JavascriptInterface
+        fun getLiveTripSnapshot(): String {
+            return BajajBleService.instance?.getLiveTripSnapshotJson() ?: "{\"state\":\"IDLE\",\"isActive\":false}"
+        }
+
+        @JavascriptInterface
+        fun getTelemetryState(): String {
+            return BajajBleService.instance?.getTelemetryStateJson() ?: "{\"avgMileage\":45.0,\"fuelPrice\":165.0,\"fuelType\":\"Octane\",\"virtualOdoKm\":0,\"distSinceFullKm\":0,\"chainLastOdo\":0,\"oilLastOdo\":0,\"filterLastOdo\":0,\"fuelLogs\":[]}"
+        }
+
+        @JavascriptInterface
+        fun setVirtualOdometer(odoKm: Double) {
+            BajajBleService.instance?.setVirtualOdometer(odoKm)
+        }
+
+        @JavascriptInterface
+        fun resetMaintenanceItem(itemKey: String, costTaka: Double) {
+            BajajBleService.instance?.resetMaintenanceItem(itemKey, costTaka)
+        }
+
+        @JavascriptInterface
+        fun logFuelRefill(amountTaka: Double, liters: Double, fuelType: String, pricePerLiter: Double, fullTank: Boolean, odoOverrideKm: Double): String {
+            return BajajBleService.instance?.logFuelRefill(amountTaka, liters, fuelType, pricePerLiter, fullTank, odoOverrideKm)
+                ?: getTelemetryState()
         }
 
         @JavascriptInterface

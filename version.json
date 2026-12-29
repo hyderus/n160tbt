@@ -1,6 +1,6 @@
 {
-  "versionCode": 28,
-  "versionName": "1.3.24",
-  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.24/n160.apk",
-  "releaseNotes": "Cluster Companion v1.3.24: Added real cellular signal bar sync, true pocket auto-connect (autoConnect=true + BootReceiver), Unicode/emoji ASCII transliteration, offline SVG route polyline + GPX export in Trips, and idle-mode Now Playing media ticker."
+  "versionCode": 29,
+  "versionName": "1.3.25",
+  "apkUrl": "https://github.com/hyderus/n160tbt/releases/download/v1.3.25/n160.apk",
+  "releaseNotes": "Cluster Companion v1.3.25: Added 3-state Trip Lifecycle (4m pause grace + ghost-trip filter), anti-spike speed & moving average engine, fuel & cost tracking with 70/30 full-tank calibration, distance-based maintenance alerts on cluster startup, and Liquid Glass Trips UI."
 }
